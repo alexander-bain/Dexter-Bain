@@ -29,6 +29,7 @@ let pollingJob = false;
 let lastJobEventCount = 0;
 let pollFailures = 0;
 let reportRendered = false;
+let reportJobId = "";
 
 const stepEstimates = {
   open_site: 150,
@@ -219,9 +220,38 @@ function listHtml(items) {
   return (items || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
 }
 
+async function submitAdviceRating(container, score) {
+  const improvementIndex = Number(container.dataset.ratingIndex);
+  const status = container.querySelector(".rating-status");
+  const buttons = [...container.querySelectorAll(".rating-button")];
+  buttons.forEach((button) => { button.disabled = true; });
+  status.textContent = "Saving your rating…";
+  status.classList.remove("rating-error");
+  try {
+    const response = await fetch(`${API_BASE}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId: reportJobId, improvementIndex, score }),
+    });
+    if (!response.ok) throw new Error((await response.text()) || "The rating could not be saved.");
+    buttons.forEach((button) => {
+      const selected = Number(button.dataset.score) === score;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    status.textContent = "Saved — Bugaroo will use this in future reports.";
+  } catch (error) {
+    status.textContent = error.message || "The rating could not be saved.";
+    status.classList.add("rating-error");
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
 function renderReport(report) {
   reportRendered = true;
   const completedJobId = activeJobId;
+  reportJobId = completedJobId;
   stopJobPolling();
   clearActiveJob(completedJobId);
   const improvements = Array.isArray(report.improvements) ? report.improvements : [];
@@ -276,6 +306,13 @@ function renderReport(report) {
               <p>${escapeHtml(improvement.whyItHelps)}</p>
               <div><strong>Do this</strong><span>${escapeHtml(improvement.suggestion)}</span></div>
               <div class="improvement-check"><strong>Done when</strong><span>${escapeHtml(improvement.acceptanceCheck)}</span></div>
+              <div class="advice-rating" data-rating-index="${index}">
+                <strong>Rate this advice</strong>
+                <div class="rating-buttons" role="group" aria-label="Rate ${escapeHtml(improvement.title)} from 1 to 5">
+                  ${[1, 2, 3, 4, 5].map((score) => `<button class="rating-button" type="button" data-score="${score}" aria-pressed="false" aria-label="${score} out of 5">${score}</button>`).join("")}
+                </div>
+                <small class="rating-status" aria-live="polite">1 = not useful · 5 = excellent</small>
+              </div>
             </article>`).join("")}
         </div>
       </section>
@@ -288,6 +325,11 @@ function renderReport(report) {
         <section><h3>Run limits</h3>${report.limitations.length ? `<ul>${listHtml(report.limitations)}</ul>` : "<p>No important limitations were reported.</p>"}</section>
       </div>
     </div>`;
+  document.querySelectorAll(".advice-rating").forEach((container) => {
+    container.querySelectorAll(".rating-button").forEach((button) => {
+      button.addEventListener("click", () => submitAdviceRating(container, Number(button.dataset.score)));
+    });
+  });
   document.querySelector("#repair-prompt").textContent = report.repairPrompt;
   document.querySelector("#copy-prompt").addEventListener("click", async (event) => {
     await navigator.clipboard.writeText(report.repairPrompt);
@@ -308,6 +350,7 @@ function renderReport(report) {
 function prepareRunningView(message) {
   errorBox.hidden = true;
   reportRendered = false;
+  reportJobId = "";
   setRunning(true);
   startCountdown();
   setStep("open_site");

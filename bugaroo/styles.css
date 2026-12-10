@@ -182,6 +182,15 @@ button { cursor: pointer; }
 .improvement-card > div:not(.improvement-top) strong { color: var(--cobalt); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
 .improvement-card > div:not(.improvement-top) span { font-size: .88rem; line-height: 1.45; }
 .improvement-card .improvement-check strong { color: var(--green); }
+.improvement-card > .advice-rating { margin-top: auto; gap: 8px; }
+.improvement-card > .advice-rating > strong { color: var(--raspberry); }
+.rating-buttons { display: grid; grid-template-columns: repeat(5, minmax(38px, 1fr)); gap: 7px; }
+.rating-button { min-height: 42px; border: 1px solid #cfc8e9; border-radius: 10px; color: var(--cobalt-dark); background: white; font-weight: 850; transition: color 140ms ease, background 140ms ease, border-color 140ms ease, transform 140ms ease; }
+.rating-button:hover:not(:disabled) { border-color: var(--cobalt); transform: translateY(-1px); }
+.rating-button.selected { color: white; background: var(--cobalt); border-color: var(--cobalt); }
+.rating-button:disabled { cursor: wait; opacity: .65; }
+.rating-status { min-height: 1.2em; color: var(--muted); font-size: .75rem; line-height: 1.4; }
+.rating-status.rating-error { color: var(--red); }
 .repair-card { padding: 24px; border-radius: 20px; color: white; background: var(--ink); box-shadow: 12px 12px 0 var(--lavender-strong); }
 .repair-card .eyebrow { color: #aeb9ff; }
 .repair-heading h3 { color: white; }
