@@ -1,3 +1,46 @@
+const wardrobe = [
+  {
+    "id": "gray-tee",
+    "name": "Heather-gray crewneck tee",
+    "category": "Shirt",
+    "source": "https://iconicimprint.com/products/personalized-bella-canvas-unisex-3001cvc-t-shirt",
+    "image": "./garments/gray-tee.png",
+    "approximate": true
+  },
+  {
+    "id": "blue-hoodie",
+    "name": "Slate-blue waffle hoodie",
+    "category": "Hoodie",
+    "source": "https://www.rei.com/product/C02678/rhone-waffle-tech-hoodie-mens",
+    "image": "./garments/blue-hoodie.png",
+    "approximate": true
+  },
+  {
+    "id": "charcoal-joggers",
+    "name": "Charcoal joggers",
+    "category": "Pants",
+    "source": "https://oldnavy.gapcanada.ca/browse/product.do?pid=407510023",
+    "image": "./garments/charcoal-joggers.png",
+    "approximate": true
+  },
+  {
+    "id": "black-shorts",
+    "name": "Black athletic shorts",
+    "category": "Shorts",
+    "source": "https://www.gap.com/browse/product.do?pid=856265012",
+    "image": "./garments/black-shorts.png",
+    "approximate": true
+  },
+  {
+    "id": "khaki-shorts",
+    "name": "Light khaki shorts",
+    "category": "Shorts",
+    "source": "https://www.gapfactory.com/browse/product.do?pid=783888011",
+    "image": "./garments/khaki-shorts.png",
+    "approximate": true
+  }
+];
+
 const get = id => document.getElementById(id);
 const storageKey = "dexter-closet-v1";
 const api = "https://dexter-bain.onrender.com/api/closet/outfit";
@@ -18,8 +61,15 @@ function dateKey(offset = 0) {
 function start() {
   const initial = { items: [], ratings: {}, worn: {}, daily: {}, feedback: [] };
   function read() {
-    try { return { ...initial, ...JSON.parse(localStorage.getItem(storageKey)) }; }
-    catch { return structuredClone(initial); }
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(storageKey)); }
+    catch { saved = null; }
+    const state = { ...structuredClone(initial), ...saved };
+    const existingIds = new Set(state.items.map(item => item.id));
+    const existingNames = new Set(state.items.map(item => item.name.toLowerCase()));
+    const newItems = wardrobe.filter(item =>
+      !existingIds.has(item.id) && !existingNames.has(item.name.toLowerCase()));
+    return { ...state, items: [...newItems, ...state.items] };
   }
   function update(change, message) {
     const next = read();
