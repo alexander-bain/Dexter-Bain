@@ -34,6 +34,20 @@ const wardrobe = [
     "category": "Shirt",
     "image": "./garments/nike-stanford-basketball-tee.png",
     "fromPhoto": true
+  },
+  {
+    "id": "cream-orange-flower-tee",
+    "name": "Cream tee with orange flower chest graphic",
+    "category": "Shirt",
+    "image": "./garments/cream-orange-flower-tee.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "white-all-star-graphic-tee",
+    "name": "White All-Star graphic tee",
+    "category": "Shirt",
+    "image": "./garments/white-all-star-graphic-tee.png",
+    "fromPhoto": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "cream-henley-photo", "black-drawcord-shorts-photo", "light-gray-vuori-shorts-photo", "sand-zip-hoodie", "muirfield-milkshake-tee", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
