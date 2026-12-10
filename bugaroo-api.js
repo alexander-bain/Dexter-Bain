@@ -7,8 +7,6 @@ const feedbackRatings = new Map();
 const JOB_TTL_MS = 6 * 60 * 60 * 1000;
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let activePlaytests = 0;
-let feedbackPoolPromise = null;
-let feedbackReadyPromise = null;
 
 function cleanPlaytestJobs() {
   const cutoff = Date.now() - JOB_TTL_MS;
@@ -60,42 +58,7 @@ function finiteNumber(value, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-async function feedbackPool() {
-  const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
-  if (!connectionString) return null;
-  feedbackPoolPromise ||= import("pg").then(({ Pool }) => new Pool({
-    connectionString,
-    ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
-    max: 2,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
-  }));
-  return feedbackPoolPromise;
-}
-
-async function ensureFeedbackStorage() {
-  const pool = await feedbackPool();
-  if (!pool) return null;
-  feedbackReadyPromise ||= pool.query(`
-    CREATE TABLE IF NOT EXISTS bugaroo_advice_feedback (
-      job_id uuid NOT NULL,
-      improvement_index integer NOT NULL CHECK (improvement_index BETWEEN 0 AND 9),
-      score smallint NOT NULL CHECK (score BETWEEN 1 AND 5),
-      advice_title text NOT NULL,
-      advice_body text NOT NULL,
-      source_host text NOT NULL,
-      updated_at timestamptz NOT NULL DEFAULT now(),
-      PRIMARY KEY (job_id, improvement_index)
-    )
-  `).catch((error) => {
-    feedbackReadyPromise = null;
-    throw error;
-  });
-  await feedbackReadyPromise;
-  return pool;
-}
-
-async function saveAdviceRating(job, improvementIndex, score) {
+async function saveAdviceRating(job, improvementIndex, score, storage) {
   const improvement = job.report.improvements[improvementIndex];
   const entry = {
     jobId: job.id,
@@ -108,41 +71,26 @@ async function saveAdviceRating(job, improvementIndex, score) {
   };
   feedbackRatings.set(`${job.id}:${improvementIndex}`, entry);
   try {
-    const pool = await ensureFeedbackStorage();
-    if (!pool) return false;
-    await pool.query(
-      `INSERT INTO bugaroo_advice_feedback
-        (job_id, improvement_index, score, advice_title, advice_body, source_host, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, now())
-       ON CONFLICT (job_id, improvement_index)
-       DO UPDATE SET score = EXCLUDED.score,
-         advice_title = EXCLUDED.advice_title,
-         advice_body = EXCLUDED.advice_body,
-         source_host = EXCLUDED.source_host,
-         updated_at = now()`,
-      [entry.jobId, entry.improvementIndex, entry.score, entry.adviceTitle, entry.adviceBody, entry.sourceHost]
-    );
+    if (typeof storage?.saveFeedbackRating !== "function") return false;
+    await storage.saveFeedbackRating(entry);
     return true;
   } catch {
     return false;
   }
 }
 
-async function recentAdviceFeedback() {
+async function recentAdviceFeedback(storage) {
   try {
-    const pool = await ensureFeedbackStorage();
-    if (pool) {
-      const result = await pool.query(`
-        SELECT score, advice_title, advice_body
-        FROM bugaroo_advice_feedback
-        ORDER BY updated_at DESC
-        LIMIT 60
-      `);
-      return result.rows.map((row) => ({
-        score: Number(row.score),
-        adviceTitle: text(row.advice_title, "", 240),
-        adviceBody: text(row.advice_body, "", 800),
-      }));
+    if (typeof storage?.loadFeedbackRatings === "function") {
+      const saved = await storage.loadFeedbackRatings();
+      if (Array.isArray(saved) && saved.length) {
+        return saved.slice(-60).reverse().map((entry) => ({
+          score: Number(entry.score),
+          adviceTitle: text(entry.adviceTitle, "", 240),
+          adviceBody: text(entry.adviceBody, "", 800),
+          updatedAt: finiteNumber(entry.updatedAt),
+        }));
+      }
     }
   } catch {
     // Fall back to ratings gathered by this server process.
@@ -150,8 +98,8 @@ async function recentAdviceFeedback() {
   return [...feedbackRatings.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 60);
 }
 
-async function feedbackPromptGuidance() {
-  const feedback = await recentAdviceFeedback();
+async function feedbackPromptGuidance(storage) {
+  const feedback = await recentAdviceFeedback(storage);
   const liked = feedback.filter((item) => item.score >= 4).slice(0, 5);
   const disliked = feedback.filter((item) => item.score <= 2).slice(0, 5);
   if (!liked.length && !disliked.length) return "";
@@ -474,7 +422,7 @@ Work like a careful human tester:
 Return only the requested JSON report.`;
 }
 
-export function registerBugarooRoutes(app) {
+export function registerBugarooRoutes(app, storage = {}) {
   app.get("/api/bugaroo/jobs/:jobId", (req, res) => {
     if (!checkOrigin(req)) return res.status(403).send("This playtest must be viewed on dexterbain.com.");
     cleanPlaytestJobs();
@@ -499,7 +447,7 @@ export function registerBugarooRoutes(app) {
     if (!job || job.status !== "completed" || !job.report?.improvements?.[improvementIndex]) {
       return res.status(404).send("That advice is no longer available to rate.");
     }
-    const persisted = await saveAdviceRating(job, improvementIndex, score);
+    const persisted = await saveAdviceRating(job, improvementIndex, score, storage);
     res.set("Cache-Control", "no-store");
     return res.json({ saved: true, persisted, message: "Rating saved for future Bugaroo reports." });
   });
@@ -570,7 +518,7 @@ export function registerBugarooRoutes(app) {
 
     try {
       const apiKey = process.env.OPENAI_API_KEY;
-      const ratingGuidancePromise = feedbackPromptGuidance();
+      const ratingGuidancePromise = feedbackPromptGuidance(storage);
       emit({ type: "job", jobId });
       emit({ type: "status", step: "open_site", message: "Opening the game in a protected browser…" });
       const sessionResponse = await agentRequest(apiKey, "/agents/sessions", {

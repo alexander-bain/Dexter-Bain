@@ -18,7 +18,20 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(cors());
 app.use(bodyParser.json());
-registerBugarooRoutes(app);
+registerBugarooRoutes(app, {
+  loadFeedbackRatings: async () => {
+    await minigamesWriteQueue;
+    const data = await readMinigamesData();
+    return Array.isArray(data.bugarooAdviceFeedback) ? data.bugarooAdviceFeedback : [];
+  },
+  saveFeedbackRating: async (entry) => updateMinigamesData((data) => {
+    const ratings = Array.isArray(data.bugarooAdviceFeedback) ? data.bugarooAdviceFeedback : [];
+    const key = `${entry.jobId}:${entry.improvementIndex}`;
+    const withoutPrevious = ratings.filter((rating) => `${rating.jobId}:${rating.improvementIndex}` !== key);
+    data.bugarooAdviceFeedback = [...withoutPrevious, entry].slice(-200);
+    return entry;
+  }),
+});
 app.use((req, res, next) => {
   if (
     req.path.startsWith("/api/minigames") ||
