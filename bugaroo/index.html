@@ -7,7 +7,7 @@
   <meta name="description" content="Paste a public game URL. Bugaroo plays it in a real browser, explains verified bugs, and writes a copy-ready repair prompt.">
   <meta name="theme-color" content="#2f49d1">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <main class="site-shell">
@@ -22,7 +22,7 @@
     <section class="hero" id="top">
       <p class="eyebrow">AI game tester</p>
       <h1>Find the bugs.<em>Keep the fun.</em></h1>
-      <p class="hero-copy">Paste your game. Bugaroo learns the controls, plays a few rounds, pushes the edges, and hands you a repair plan your builder can use right away.</p>
+      <p class="hero-copy">Paste your game. Bugaroo learns the controls, plays a few rounds, reports verified bugs, and always finds 10 concrete ways the experience could be better.</p>
 
       <form class="url-card" id="playtest-form">
         <label for="game-url">Public game URL</label>
@@ -52,6 +52,11 @@
           <li data-step="stress_test"><span class="step-mark">4</span><span>Stress test</span></li>
           <li data-step="write_report"><span class="step-mark">5</span><span>Write report</span></li>
         </ol>
+        <div class="eta-card" aria-live="polite">
+          <span>Estimated time left</span>
+          <strong id="eta-time">—</strong>
+          <p id="eta-change">The estimate will update as Bugaroo plays.</p>
+        </div>
         <div class="live-note"><span class="live-kicker">Current activity</span><p id="activity">Paste a public game URL when you are ready.</p></div>
         <figure class="live-view" id="live-view" hidden>
           <img id="browser-shot" alt="Latest view from Bugaroo's browser playtest">
@@ -67,15 +72,15 @@
           <div>
             <p class="eyebrow">Your report will include</p>
             <h2>Only bugs the browser actually sees.</h2>
-            <p>Every finding includes plain-English evidence, exact steps to reproduce it, the expected behavior, and a check that proves the repair worked.</p>
+            <p>Every finding includes plain-English evidence, exact steps to reproduce it, and a check that proves the repair worked. Every run also includes 10 specific improvements.</p>
           </div>
-          <ul><li>Clear severity and impact</li><li>Evidence from real play</li><li>Copy-ready repair instructions</li></ul>
+          <ul><li>Clear severity and impact</li><li>10 improvement ideas</li><li>Copy-ready AI-agent prompt</li></ul>
         </div>
       </section>
     </section>
 
     <footer><p><span>Bugaroo</span> · Evidence-led game QA</p><p>Only test sites you own or have permission to inspect.</p></footer>
   </main>
-  <script src="app.js?v=1" defer></script>
+  <script src="app.js?v=2" defer></script>
 </body>
 </html>

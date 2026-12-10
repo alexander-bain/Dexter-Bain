@@ -14,6 +14,28 @@ const waitingView = document.querySelector("#waiting-view");
 const liveView = document.querySelector("#live-view");
 const browserShot = document.querySelector("#browser-shot");
 const runStats = document.querySelector("#run-stats");
+const etaTime = document.querySelector("#eta-time");
+const etaChange = document.querySelector("#eta-change");
+let countdownTimer = null;
+let countdownDeadline = 0;
+let playtestRunning = false;
+let currentStep = "open_site";
+let activityCount = 0;
+
+const stepEstimates = {
+  open_site: 150,
+  learn_controls: 120,
+  play_rounds: 85,
+  stress_test: 45,
+  write_report: 18,
+};
+
+const stepReasons = {
+  learn_controls: "The site opened and Bugaroo can begin learning it.",
+  play_rounds: "The controls are understood, so the main play check is underway.",
+  stress_test: "The main loop is covered and only edge cases remain.",
+  write_report: "Testing is complete and the report is being assembled.",
+};
 
 function normalizeUrl(value) {
   const trimmed = value.trim();
@@ -34,6 +56,73 @@ function formatDuration(seconds) {
   return minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
 }
 
+function formatCountdown(seconds) {
+  const safe = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(safe / 60);
+  return `${minutes}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+function remainingSeconds() {
+  return countdownDeadline ? Math.max(0, Math.ceil((countdownDeadline - Date.now()) / 1000)) : 0;
+}
+
+function renderCountdown() {
+  etaTime.textContent = countdownDeadline ? formatCountdown(remainingSeconds()) : "—";
+}
+
+function announceAdjustment(delta, reason) {
+  if (Math.abs(delta) < 5) {
+    etaChange.textContent = reason;
+    return;
+  }
+  const verb = delta > 0 ? "Added" : "Took away";
+  etaChange.textContent = `${verb} ${formatCountdown(Math.abs(delta))} — ${reason}`;
+  etaChange.classList.remove("time-added", "time-removed");
+  etaChange.classList.add(delta > 0 ? "time-added" : "time-removed");
+}
+
+function adjustCountdown(targetSeconds, reason) {
+  if (!countdownDeadline) return;
+  const before = remainingSeconds();
+  countdownDeadline = Date.now() + targetSeconds * 1000;
+  announceAdjustment(targetSeconds - before, reason);
+  renderCountdown();
+}
+
+function addCountdown(seconds, reason) {
+  if (!countdownDeadline) return;
+  countdownDeadline += seconds * 1000;
+  announceAdjustment(seconds, reason);
+  renderCountdown();
+}
+
+function startCountdown() {
+  clearInterval(countdownTimer);
+  playtestRunning = true;
+  activityCount = 0;
+  currentStep = "open_site";
+  countdownDeadline = Date.now() + stepEstimates.open_site * 1000;
+  etaChange.classList.remove("time-added", "time-removed");
+  etaChange.textContent = "Starting estimate — it will change as Bugaroo learns the site.";
+  renderCountdown();
+  countdownTimer = setInterval(() => {
+    if (!playtestRunning) return;
+    if (remainingSeconds() <= 0) {
+      addCountdown(30, "The browser is still working, so the estimate has been extended.");
+    } else {
+      renderCountdown();
+    }
+  }, 1000);
+}
+
+function finishCountdown(label) {
+  playtestRunning = false;
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+  countdownDeadline = 0;
+  etaTime.textContent = label;
+}
+
 function updateOrigin() {
   try {
     permissionOrigin.textContent = new URL(normalizeUrl(urlInput.value)).origin;
@@ -43,6 +132,7 @@ function updateOrigin() {
 }
 
 function setRunning(running) {
+  playtestRunning = running;
   startButton.disabled = running;
   urlInput.disabled = running;
   permissionInput.disabled = running;
@@ -52,6 +142,11 @@ function setRunning(running) {
 }
 
 function setStep(step, complete = false) {
+  const changed = step !== currentStep;
+  currentStep = step;
+  if (!complete && changed && countdownDeadline && stepEstimates[step]) {
+    adjustCountdown(stepEstimates[step], stepReasons[step] || "The estimate changed with the playtest stage.");
+  }
   const activeIndex = steps.indexOf(step);
   document.querySelectorAll("#progress-list li").forEach((item, index) => {
     const done = complete || index < activeIndex;
@@ -72,6 +167,7 @@ function listHtml(items) {
 }
 
 function renderReport(report) {
+  const improvements = Array.isArray(report.improvements) ? report.improvements : [];
   const urgent = report.bugs.filter((bug) => bug.severity === "blocker" || bug.severity === "high").length;
   const findings = report.bugs.length
     ? report.bugs.map((bug, index) => `
@@ -106,14 +202,28 @@ function renderReport(report) {
       <div class="report-summary">
         <div><strong>${report.bugs.length}</strong><span>bugs found</span></div>
         <div><strong>${urgent}</strong><span>need attention</span></div>
+        <div><strong>${improvements.length}</strong><span>ways to improve</span></div>
         <div><strong>${report.tested.length}</strong><span>checks completed</span></div>
       </div>
       <section class="findings">
         <div class="subheading-row"><div><p class="eyebrow">Observed findings</p><h3>What needs fixing</h3></div><span>${report.bugs.length ? "Verified in play" : "No confirmed bugs"}</span></div>
         ${findings}
       </section>
+      <section class="improvements">
+        <div class="subheading-row"><div><p class="eyebrow">Always included</p><h3>10 ways to make it better</h3></div><span>Actionable polish</span></div>
+        <div class="improvement-grid">
+          ${improvements.map((improvement, index) => `
+            <article class="improvement-card">
+              <div class="improvement-top"><span class="improvement-number">${String(index + 1).padStart(2, "0")}</span><span class="priority priority-${escapeHtml(improvement.priority)}">${escapeHtml(improvement.priority)}</span></div>
+              <h4>${escapeHtml(improvement.title)}</h4>
+              <p>${escapeHtml(improvement.whyItHelps)}</p>
+              <div><strong>Do this</strong><span>${escapeHtml(improvement.suggestion)}</span></div>
+              <div class="improvement-check"><strong>Done when</strong><span>${escapeHtml(improvement.acceptanceCheck)}</span></div>
+            </article>`).join("")}
+        </div>
+      </section>
       <section class="repair-card">
-        <div class="repair-heading"><div><p class="eyebrow">Hand off the fix</p><h3>Repair prompt</h3></div><button class="copy-button" id="copy-prompt" type="button">Copy repair prompt</button></div>
+        <div class="repair-heading"><div><p class="eyebrow">Hand off every change</p><h3>AI agent prompt</h3></div><button class="copy-button" id="copy-prompt" type="button">Copy AI agent prompt</button></div>
         <pre><code id="repair-prompt"></code></pre>
       </section>
       <div class="coverage-grid">
@@ -125,12 +235,15 @@ function renderReport(report) {
   document.querySelector("#copy-prompt").addEventListener("click", async (event) => {
     await navigator.clipboard.writeText(report.repairPrompt);
     event.currentTarget.textContent = "Copied!";
-    setTimeout(() => { event.currentTarget.textContent = "Copy repair prompt"; }, 2200);
+    setTimeout(() => { event.currentTarget.textContent = "Copy AI agent prompt"; }, 2200);
   });
   runStats.hidden = false;
   runStats.innerHTML = `<div><dt>Time tested</dt><dd>${escapeHtml(formatDuration(report.game.durationSeconds))}</dd></div><div><dt>Rounds</dt><dd>${escapeHtml(report.game.roundsPlayed)}</dd></div><div><dt>Actions</dt><dd>${escapeHtml(report.game.actionsTaken)}</dd></div>`;
   progressTitle.textContent = "Field report ready";
   statePill.textContent = "Complete";
+  finishCountdown("Done");
+  etaChange.textContent = "Finished — the estimate is no longer changing.";
+  etaChange.classList.remove("time-added", "time-removed");
   setStep("write_report", true);
 }
 
@@ -150,6 +263,7 @@ form.addEventListener("submit", async (event) => {
   }
 
   setRunning(true);
+  startCountdown();
   setStep("open_site");
   activity.textContent = "Starting a protected browser session…";
   reportPanel.innerHTML = `<div class="empty-report running-report"><span class="waiting-orb">B</span><div><p class="eyebrow">Playtest underway</p><h2>Bugaroo is testing the game.</h2><p>The report will appear here as soon as the hosted browser finishes.</p></div></div>`;
@@ -180,6 +294,10 @@ form.addEventListener("submit", async (event) => {
           setStep(update.step);
           activity.textContent = update.message;
         } else if (update.type === "activity") {
+          activityCount += 1;
+          if (activityCount % 4 === 0 && currentStep !== "write_report") {
+            addCountdown(20, "Bugaroo found more interactions worth checking.");
+          }
           activity.textContent = update.title;
           if (update.screenshot) {
             browserShot.src = update.screenshot;
@@ -199,6 +317,8 @@ form.addEventListener("submit", async (event) => {
     showError(error.message || "The playtest stopped unexpectedly. Please try again.");
     activity.textContent = "Playtest stopped.";
     statePill.textContent = "Stopped";
+    finishCountdown("Stopped");
+    etaChange.textContent = "The countdown stopped with the playtest.";
   } finally {
     setRunning(false);
     if (statePill.textContent === "Ready" && document.querySelector("#repair-prompt")) statePill.textContent = "Complete";

@@ -138,16 +138,43 @@ function parseJsonOutput(output) {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
-function makeRepairPrompt(gameTitle, bugs) {
-  if (!bugs.length) {
-    return `Review ${gameTitle} without changing its gameplay or visual style. The browser playtest found no repeatable bugs. Add or strengthen regression checks for the tested controls, restart flow, score/state updates, and responsive layout. Report the files changed and tests run.`;
-  }
-  const details = bugs.map((bug, index) => {
-    const steps = textList(bug.reproduction_steps, 8)
-      .map((step, stepIndex) => `   ${stepIndex + 1}. ${step}`).join("\n");
-    return `${index + 1}. ${text(bug.title, "Observed bug")} [${text(bug.severity, "medium").toUpperCase()}]\n   Evidence: ${text(bug.evidence)}\n   Expected: ${text(bug.expected)}\n   Actual: ${text(bug.actual)}\n   Reproduce:\n${steps}\n   Acceptance check: ${text(bug.acceptance_check)}`;
-  }).join("\n\n");
-  return `Fix the ${bugs.length} verified issue${bugs.length === 1 ? "" : "s"} in ${gameTitle}. Preserve existing gameplay and styling.\n\n${details}\n\nAdd a regression test for every issue, then report the files changed and checks run.`;
+const fallbackImprovements = [
+  ["Clarify the first action", "Make the next step obvious to a first-time player.", "Strengthen the opening instruction and primary action.", "A new player can begin without guessing."],
+  ["Improve keyboard access", "Keyboard support makes the game usable by more players.", "Verify every interactive control works without a pointer.", "The full main loop can be completed with a keyboard."],
+  ["Strengthen focus visibility", "Clear focus prevents players from losing their place.", "Use an unmistakable focus style on every control.", "Every focused control is visible against its background."],
+  ["Polish phone layout", "Many players will arrive on a small screen.", "Check controls, text, and game state at narrow widths.", "Nothing clips, overlaps, or requires sideways scrolling at 360px."],
+  ["Explain progress", "Visible progress makes the game easier to understand and finish.", "Show the player where they are in the current round or goal.", "Players can tell what has happened and what remains."],
+  ["Improve error recovery", "A clear recovery path keeps small failures from ending play.", "Add helpful recovery language and a reliable retry action.", "A failed action can be retried without reloading the page."],
+  ["Confirm important actions", "Immediate feedback reassures players that input worked.", "Add visible or audible acknowledgement to important actions.", "Every primary input produces clear feedback within one second."],
+  ["Respect reduced motion", "Motion preferences reduce discomfort and improve accessibility.", "Reduce nonessential animation when reduced motion is enabled.", "The main experience works with prefers-reduced-motion."],
+  ["Make status text clearer", "Plain status language helps players understand changing game state.", "Rewrite ambiguous labels and temporary messages.", "Status text always describes the current state and next option."],
+  ["Add regression coverage", "Automated checks prevent polished behavior from slipping later.", "Cover the main loop, restart path, and responsive layout.", "Tests fail when a core flow breaks and pass after repair."],
+];
+
+function makeRepairPrompt(gameTitle, bugs, improvements) {
+  const bugDetails = bugs.length
+    ? bugs.map((bug, index) => {
+      const steps = bug.reproductionSteps.map((step, stepIndex) => `   ${stepIndex + 1}. ${step}`).join("\n");
+      return `${index + 1}. ${bug.title} [${bug.severity.toUpperCase()}]\n   Why it matters: ${bug.whyItMatters}\n   Evidence: ${bug.evidence}\n   Expected: ${bug.expected}\n   Actual: ${bug.actual}\n   Reproduce:\n${steps || "   No additional steps recorded."}\n   Acceptance check: ${bug.acceptanceCheck}`;
+    }).join("\n\n")
+    : "No repeatable bugs were verified in this playtest. Do not invent a bug.";
+  const improvementDetails = improvements.map((improvement, index) =>
+    `${index + 1}. ${improvement.title} [${improvement.priority.toUpperCase()}]\n   Why it helps: ${improvement.whyItHelps}\n   Suggested change: ${improvement.suggestion}\n   Acceptance check: ${improvement.acceptanceCheck}`
+  ).join("\n\n");
+  return `Improve ${gameTitle}. Preserve its core concept, working gameplay, and established visual style.
+
+VERIFIED BUGS
+${bugDetails}
+
+TEN PRODUCT IMPROVEMENTS
+${improvementDetails}
+
+IMPLEMENTATION RULES
+- Fix verified bugs before optional polish.
+- Implement all ten improvements unless one conflicts with the game's core intent; if so, explain the conflict and choose the smallest safe alternative.
+- Add a regression check for every bug and practical automated coverage for the improvements.
+- Preserve unrelated features and saved player data.
+- Finish with the files changed, tests run, and a checklist showing each bug and improvement as complete or explaining what remains.`;
 }
 
 function normalizeReport(raw, target, activityCount, elapsedSeconds) {
@@ -155,6 +182,9 @@ function normalizeReport(raw, target, activityCount, elapsedSeconds) {
   const verdictRaw = raw?.verdict && typeof raw.verdict === "object" ? raw.verdict : {};
   const rawBugs = Array.isArray(raw?.bugs)
     ? raw.bugs.filter((bug) => bug && typeof bug === "object").slice(0, 8)
+    : [];
+  const rawImprovements = Array.isArray(raw?.improvements)
+    ? raw.improvements.filter((item) => item && typeof item === "object").slice(0, 10)
     : [];
   const gameTitle = text(gameRaw.title, target.hostname);
   const bugs = rawBugs.map((bug) => {
@@ -171,6 +201,27 @@ function normalizeReport(raw, target, activityCount, elapsedSeconds) {
       acceptanceCheck: text(bug.acceptance_check, "Repeat the same flow and confirm the issue no longer occurs."),
     };
   });
+  const improvements = rawImprovements.map((improvement, index) => {
+    const fallback = fallbackImprovements[index] || fallbackImprovements[0];
+    const priority = text(improvement.priority, index < 3 ? "high" : index < 7 ? "medium" : "low").toLowerCase();
+    return {
+      title: text(improvement.title, fallback[0]),
+      priority: ["high", "medium", "low"].includes(priority) ? priority : "medium",
+      whyItHelps: text(improvement.why_it_helps, fallback[1]),
+      suggestion: text(improvement.suggestion, fallback[2]),
+      acceptanceCheck: text(improvement.acceptance_check, fallback[3]),
+    };
+  });
+  while (improvements.length < 10) {
+    const fallback = fallbackImprovements[improvements.length];
+    improvements.push({
+      title: fallback[0],
+      priority: improvements.length < 3 ? "high" : improvements.length < 7 ? "medium" : "low",
+      whyItHelps: fallback[1],
+      suggestion: fallback[2],
+      acceptanceCheck: fallback[3],
+    });
+  }
   return {
     game: {
       title: gameTitle,
@@ -187,9 +238,10 @@ function normalizeReport(raw, target, activityCount, elapsedSeconds) {
       summary: text(verdictRaw.summary, bugs.length ? "The core game works, with the verified issues below." : "The tested paths behaved as expected."),
     },
     bugs,
+    improvements,
     tested: textList(raw?.tested, 14),
     limitations: textList(raw?.limitations, 8),
-    repairPrompt: text(raw?.repair_prompt, makeRepairPrompt(gameTitle, rawBugs), 16000),
+    repairPrompt: makeRepairPrompt(gameTitle, bugs, improvements),
   };
 }
 
@@ -208,7 +260,7 @@ function safeError(error) {
 const reportSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["game", "verdict", "bugs", "tested", "limitations", "repair_prompt"],
+  required: ["game", "verdict", "bugs", "improvements", "tested", "limitations"],
   properties: {
     game: {
       type: "object", additionalProperties: false,
@@ -236,9 +288,24 @@ const reportSchema = {
         },
       },
     },
+    improvements: {
+      type: "array",
+      minItems: 10,
+      maxItems: 10,
+      items: {
+        type: "object", additionalProperties: false,
+        required: ["title", "priority", "why_it_helps", "suggestion", "acceptance_check"],
+        properties: {
+          title: { type: "string" },
+          priority: { type: "string", enum: ["high", "medium", "low"] },
+          why_it_helps: { type: "string" },
+          suggestion: { type: "string" },
+          acceptance_check: { type: "string" },
+        },
+      },
+    },
     tested: { type: "array", items: { type: "string" } },
     limitations: { type: "array", items: { type: "string" } },
-    repair_prompt: { type: "string" },
   },
 };
 
@@ -253,6 +320,7 @@ Work like a careful human tester:
 3. Test the main loop, restart/new-game flow, rapid or repeated input, score/state changes, boundary conditions, and one recovery path.
 4. Only report a bug when you directly observe it. Reproduce important bugs when practical.
 5. If something cannot be tested, list it as a limitation instead of a bug.
+6. Always return exactly 10 useful ways the site could be better, even when it appears perfect. These are improvements, not invented bugs. Base them on what you observed and consider usability, accessibility, phone layout, clarity, feedback, performance, resilience, onboarding, and polish. Make every suggestion concrete and give it a testable acceptance check.
 
 Return only the requested JSON report.`;
 }
