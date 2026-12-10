@@ -1,45 +1,35 @@
 const wardrobe = [
   {
-    "id": "gray-tee",
-    "name": "Heather-gray crewneck tee",
-    "category": "Shirt",
-    "source": "https://iconicimprint.com/products/personalized-bella-canvas-unisex-3001cvc-t-shirt",
-    "image": "./garments/gray-tee.png",
-    "approximate": true
-  },
-  {
-    "id": "blue-hoodie",
-    "name": "Slate-blue waffle hoodie",
+    "id": "nike-warriors-hm5814",
+    "name": "Nike Golden State Warriors Club Practice Fleece Hoodie",
     "category": "Hoodie",
-    "source": "https://www.rei.com/product/C02678/rhone-waffle-tech-hoodie-mens",
-    "image": "./garments/blue-hoodie.png",
-    "approximate": true
+    "source": "https://www.basketballemotion.com/gb/buy/sweatshirt/nike/golden-state-warriors-club-practice-fleece-black-yellow",
+    "image": "./garments/nike-warriors-hm5814.png",
+    "approximate": false
   },
   {
-    "id": "charcoal-joggers",
-    "name": "Charcoal joggers",
-    "category": "Pants",
-    "source": "https://oldnavy.gapcanada.ca/browse/product.do?pid=407510023",
-    "image": "./garments/charcoal-joggers.png",
-    "approximate": true
+    "id": "car-logo-long-sleeve",
+    "name": "Slate-blue long sleeve with white car logo",
+    "category": "Shirt",
+    "image": "./garments/car-logo-long-sleeve.png",
+    "fromPhoto": true
   },
   {
-    "id": "black-shorts",
-    "name": "Black athletic shorts",
-    "category": "Shorts",
-    "source": "https://www.gap.com/browse/product.do?pid=856265012",
-    "image": "./garments/black-shorts.png",
-    "approximate": true
+    "id": "macduffs-tee",
+    "name": "MacDuff’s red lion tee",
+    "category": "Shirt",
+    "image": "./garments/macduffs-tee.png",
+    "fromPhoto": true
   },
   {
-    "id": "khaki-shorts",
-    "name": "Light khaki shorts",
-    "category": "Shorts",
-    "source": "https://www.gapfactory.com/browse/product.do?pid=783888011",
-    "image": "./garments/khaki-shorts.png",
-    "approximate": true
+    "id": "bay-area-sonics-tee",
+    "name": "Bay Area Sonics tee",
+    "category": "Shirt",
+    "image": "./garments/bay-area-sonics-tee.png",
+    "fromPhoto": true
   }
 ];
+const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "cream-henley-photo", "black-drawcord-shorts-photo", "light-gray-vuori-shorts-photo", "sand-zip-hoodie", "muirfield-milkshake-tee", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
 
 const get = id => document.getElementById(id);
 const storageKey = "dexter-closet-v1";
@@ -65,6 +55,10 @@ function start() {
     try { saved = JSON.parse(localStorage.getItem(storageKey)); }
     catch { saved = null; }
     const state = { ...structuredClone(initial), ...saved };
+    state.items = state.items.filter(item => !retiredItems.has(item.id));
+    state.daily = Object.fromEntries(Object.entries(state.daily).filter(([, ids]) =>
+      !ids.some(id => retiredItems.has(id))));
+    state.feedback = state.feedback.filter(entry => !entry.ids.some(id => retiredItems.has(id)));
     const existingIds = new Set(state.items.map(item => item.id));
     const existingNames = new Set(state.items.map(item => item.name.toLowerCase()));
     const newItems = wardrobe.filter(item =>
@@ -106,9 +100,14 @@ function start() {
     const node = element("article", "", "card");
     const image = element("img");
     Object.assign(image, { src: item.image, alt: item.name, loading: "lazy", referrerPolicy: "no-referrer" });
-    const source = element("a", item.approximate ? "Approximate match · Source" : "Product source");
-    Object.assign(source, { href: item.source, target: "_blank", rel: "noreferrer" });
-    node.append(image, element("strong", item.name), element("small", item.category), source);
+    node.append(image, element("strong", item.name), element("small", item.category));
+    if (item.fromPhoto) {
+      node.append(element("small", "Recreated from your photo"));
+    } else {
+      const source = element("a", item.approximate ? "Approximate match · Source" : "Product source");
+      Object.assign(source, { href: item.source, target: "_blank", rel: "noreferrer" });
+      node.append(source);
+    }
     return node;
   }
   function renderCloset() {
