@@ -48,9 +48,51 @@ const wardrobe = [
     "category": "Shirt",
     "image": "./garments/white-all-star-graphic-tee.png",
     "fromPhoto": true
+  },
+  {
+    "id": "cream-henley-photo",
+    "name": "Cream long-sleeve Henley",
+    "category": "Shirt",
+    "image": "./garments/cream-henley-photo.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "black-drawcord-shorts-photo",
+    "name": "Black shorts with cream drawcord",
+    "category": "Shorts",
+    "image": "./garments/black-drawcord-shorts-photo.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "light-gray-vuori-shorts-photo",
+    "name": "Light-gray shorts with outlined Vuori logo",
+    "category": "Shorts",
+    "image": "./garments/light-gray-vuori-shorts-photo.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "sand-zip-hoodie",
+    "name": "Sand heather zip-up hoodie",
+    "category": "Hoodie",
+    "image": "./garments/sand-zip-hoodie.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "muirfield-milkshake-tee",
+    "name": "Muirfield Village Golf Club milkshake tee",
+    "category": "Shirt",
+    "image": "./garments/muirfield-milkshake-tee.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "monster-energy-no-1-jersey",
+    "name": "Black Monster Energy No. 1 jersey",
+    "category": "Shirt",
+    "image": "./garments/monster-energy-no-1-jersey.png",
+    "fromPhoto": true
   }
 ];
-const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "cream-henley-photo", "black-drawcord-shorts-photo", "light-gray-vuori-shorts-photo", "sand-zip-hoodie", "muirfield-milkshake-tee", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
+const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
 
 const get = id => document.getElementById(id);
 const storageKey = "dexter-closet-v1";
