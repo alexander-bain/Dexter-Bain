@@ -1,7 +1,8 @@
 const API_BASE = "https://dexter-bain.onrender.com/api/bugaroo";
 const API_URL = `${API_BASE}/playtest`;
 const JOB_STORAGE_KEY = "bugaroo-active-playtest-v1";
-const steps = ["open_site", "learn_controls", "play_rounds", "stress_test", "write_report"];
+const FEEDBACK_STORAGE_KEY = "bugaroo-advice-ratings-v1";
+const steps = ["open_site", "map_site", "test_journeys", "stress_test", "write_report"];
 const form = document.querySelector("#playtest-form");
 const urlInput = document.querySelector("#game-url");
 const permissionInput = document.querySelector("#permission");
@@ -30,18 +31,19 @@ let lastJobEventCount = 0;
 let pollFailures = 0;
 let reportRendered = false;
 let reportJobId = "";
+let displayedImprovements = [];
 
 const stepEstimates = {
   open_site: 150,
-  learn_controls: 120,
-  play_rounds: 85,
+  map_site: 120,
+  test_journeys: 85,
   stress_test: 45,
   write_report: 18,
 };
 
 const stepReasons = {
-  learn_controls: "The site opened and Bugaroo can begin learning it.",
-  play_rounds: "The controls are understood, so the main play check is underway.",
+  map_site: "The site opened and Bugaroo can map its purpose and navigation.",
+  test_journeys: "The site map is clear, so its main visitor journeys are being tested.",
   stress_test: "The main loop is covered and only edge cases remain.",
   write_report: "Testing is complete and the report is being assembled.",
 };
@@ -88,6 +90,32 @@ function clearActiveJob(jobId = activeJobId) {
     // Nothing else is required when storage is unavailable.
   }
   if (activeJobId === jobId) activeJobId = "";
+}
+
+function readLocalAdviceFeedback() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FEEDBACK_STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved.slice(-30) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAdviceFeedback(improvement, score, ratingKey) {
+  if (!improvement) return;
+  const history = readLocalAdviceFeedback().filter((entry) => entry?.key !== ratingKey);
+  history.push({
+    key: ratingKey,
+    score,
+    title: String(improvement.title || "").slice(0, 240),
+    advice: `${improvement.whyItHelps || ""} ${improvement.suggestion || ""}`.trim().slice(0, 800),
+    ratedAt: Date.now(),
+  });
+  try {
+    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(history.slice(-30)));
+  } catch {
+    // The server still receives the rating when browser storage is unavailable.
+  }
 }
 
 function stopJobPolling() {
@@ -180,7 +208,7 @@ function updateOrigin() {
   try {
     permissionOrigin.textContent = new URL(normalizeUrl(urlInput.value)).origin;
   } catch {
-    permissionOrigin.textContent = "the game address above";
+    permissionOrigin.textContent = "the website address above";
   }
 }
 
@@ -189,7 +217,7 @@ function setRunning(running) {
   startButton.disabled = running;
   urlInput.disabled = running;
   permissionInput.disabled = running;
-  startButton.textContent = running ? "Playing…" : "Start playtest";
+  startButton.textContent = running ? "Testing…" : "Test website";
   if (running) statePill.textContent = "Live";
   else if (!['Complete', 'Stopped'].includes(statePill.textContent)) statePill.textContent = "Ready";
   statePill.classList.toggle("is-running", running);
@@ -199,7 +227,7 @@ function setStep(step, complete = false) {
   const changed = step !== currentStep;
   currentStep = step;
   if (!complete && changed && countdownDeadline && stepEstimates[step]) {
-    adjustCountdown(stepEstimates[step], stepReasons[step] || "The estimate changed with the playtest stage.");
+    adjustCountdown(stepEstimates[step], stepReasons[step] || "The estimate changed with the website test stage.");
   }
   const activeIndex = steps.indexOf(step);
   document.querySelectorAll("#progress-list li").forEach((item, index) => {
@@ -224,6 +252,7 @@ async function submitAdviceRating(container, score) {
   const improvementIndex = Number(container.dataset.ratingIndex);
   const status = container.querySelector(".rating-status");
   const buttons = [...container.querySelectorAll(".rating-button")];
+  saveLocalAdviceFeedback(displayedImprovements[improvementIndex], score, `${reportJobId}:${improvementIndex}`);
   buttons.forEach((button) => { button.disabled = true; });
   status.textContent = "Saving your rating…";
   status.classList.remove("rating-error");
@@ -240,9 +269,13 @@ async function submitAdviceRating(container, score) {
       button.setAttribute("aria-pressed", String(selected));
     });
     status.textContent = "Saved — Bugaroo will use this in future reports.";
-  } catch (error) {
-    status.textContent = error.message || "The rating could not be saved.";
-    status.classList.add("rating-error");
+  } catch {
+    status.textContent = "Saved on this device — it will guide your future reports.";
+    buttons.forEach((button) => {
+      const selected = Number(button.dataset.score) === score;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
   } finally {
     buttons.forEach((button) => { button.disabled = false; });
   }
@@ -255,6 +288,7 @@ function renderReport(report) {
   stopJobPolling();
   clearActiveJob(completedJobId);
   const improvements = Array.isArray(report.improvements) ? report.improvements : [];
+  displayedImprovements = improvements;
   const urgent = report.bugs.filter((bug) => bug.severity === "blocker" || bug.severity === "high").length;
   const findings = report.bugs.length
     ? report.bugs.map((bug, index) => `
@@ -278,13 +312,13 @@ function renderReport(report) {
           </div>
         </div>
       </details>`).join("")
-    : `<div class="no-bugs"><strong>No repeatable bugs were confirmed in this run.</strong><p>${escapeHtml(report.game.summary)}</p></div>`;
+    : `<div class="no-bugs"><strong>No repeatable bugs were confirmed in this run.</strong><p>${escapeHtml(report.site.summary)}</p></div>`;
 
   reportPanel.innerHTML = `
     <div class="report-content">
       <header class="report-header">
-        <div><p class="eyebrow">${escapeHtml(report.game.title)} · playtest report</p><h2>${escapeHtml(report.verdict.headline)}</h2><p>${escapeHtml(report.verdict.summary)}</p></div>
-        <div class="score-card" aria-label="Game health score ${escapeHtml(report.verdict.score)} out of 10"><strong>${Number(report.verdict.score).toFixed(1)}</strong><span>/ 10</span><small>game health</small></div>
+        <div><p class="eyebrow">${escapeHtml(report.site.title)} · website report</p><h2>${escapeHtml(report.verdict.headline)}</h2><p>${escapeHtml(report.verdict.summary)}</p></div>
+        <div class="score-card" aria-label="Website health score ${escapeHtml(report.verdict.score)} out of 10"><strong>${Number(report.verdict.score).toFixed(1)}</strong><span>/ 10</span><small>site health</small></div>
       </header>
       <div class="report-summary">
         <div><strong>${report.bugs.length}</strong><span>bugs found</span></div>
@@ -293,7 +327,7 @@ function renderReport(report) {
         <div><strong>${report.tested.length}</strong><span>checks completed</span></div>
       </div>
       <section class="findings">
-        <div class="subheading-row"><div><p class="eyebrow">Observed findings</p><h3>What needs fixing</h3></div><span>${report.bugs.length ? "Verified in play" : "No confirmed bugs"}</span></div>
+        <div class="subheading-row"><div><p class="eyebrow">Observed findings</p><h3>What needs fixing</h3></div><span>${report.bugs.length ? "Verified in browser" : "No confirmed bugs"}</span></div>
         ${findings}
       </section>
       <section class="improvements">
@@ -337,7 +371,7 @@ function renderReport(report) {
     setTimeout(() => { event.currentTarget.textContent = "Copy AI agent prompt"; }, 2200);
   });
   runStats.hidden = false;
-  runStats.innerHTML = `<div><dt>Time tested</dt><dd>${escapeHtml(formatDuration(report.game.durationSeconds))}</dd></div><div><dt>Rounds</dt><dd>${escapeHtml(report.game.roundsPlayed)}</dd></div><div><dt>Actions</dt><dd>${escapeHtml(report.game.actionsTaken)}</dd></div>`;
+  runStats.innerHTML = `<div><dt>Time tested</dt><dd>${escapeHtml(formatDuration(report.site.durationSeconds))}</dd></div><div><dt>Journeys</dt><dd>${escapeHtml(report.site.journeysCompleted)}</dd></div><div><dt>Actions</dt><dd>${escapeHtml(report.site.actionsTaken)}</dd></div>`;
   progressTitle.textContent = "Field report ready";
   statePill.textContent = "Complete";
   finishCountdown("Done");
@@ -356,7 +390,7 @@ function prepareRunningView(message) {
   setStep("open_site");
   progressTitle.textContent = "Following the run";
   activity.textContent = message;
-  reportPanel.innerHTML = `<div class="empty-report running-report"><span class="waiting-orb">B</span><div><p class="eyebrow">Playtest underway</p><h2>Bugaroo is testing the game.</h2><p>You can lock your screen or close this tab. The report will be restored when you return.</p></div></div>`;
+  reportPanel.innerHTML = `<div class="empty-report running-report"><span class="waiting-orb">B</span><div><p class="eyebrow">Website test underway</p><h2>Bugaroo is exploring the site.</h2><p>You can lock your screen or close this tab. The report will be restored when you return.</p></div></div>`;
   liveView.hidden = true;
   waitingView.hidden = false;
   runStats.hidden = true;
@@ -381,9 +415,9 @@ function handleUpdate(update) {
     }
   } else if (update.type === "result") {
     renderReport(update.report);
-    activity.textContent = "Playtest complete. Your report is ready.";
+    activity.textContent = "Website test complete. Your report is ready.";
   } else if (update.type === "error") {
-    const error = new Error(update.message || "The playtest stopped unexpectedly.");
+    const error = new Error(update.message || "The website test stopped unexpectedly.");
     error.terminal = true;
     throw error;
   }
@@ -392,11 +426,11 @@ function handleUpdate(update) {
 function stopWithError(message, jobId = activeJobId) {
   stopJobPolling();
   clearActiveJob(jobId);
-  showError(message || "The playtest stopped unexpectedly. Please try again.");
-  activity.textContent = "Playtest stopped.";
+  showError(message || "The website test stopped unexpectedly. Please try again.");
+  activity.textContent = "Website test stopped.";
   statePill.textContent = "Stopped";
   finishCountdown("Stopped");
-  etaChange.textContent = "The countdown stopped with the playtest.";
+  etaChange.textContent = "The countdown stopped with the website test.";
   setRunning(false);
 }
 
@@ -405,7 +439,7 @@ async function pollJob(jobId) {
   try {
     const response = await fetch(`${API_BASE}/jobs/${encodeURIComponent(jobId)}`, { cache: "no-store" });
     if (response.status === 404) {
-      stopWithError("This saved playtest is no longer available. Please start a new one.", jobId);
+      stopWithError("This saved website test is no longer available. Please start a new one.", jobId);
       return;
     }
     if (!response.ok) throw new Error("Bugaroo could not reconnect yet.");
@@ -422,10 +456,10 @@ async function pollJob(jobId) {
       return;
     }
     if (job.status === "failed") {
-      stopWithError(job.error || "The playtest stopped before it could finish.", jobId);
+      stopWithError(job.error || "The website test stopped before it could finish.", jobId);
       return;
     }
-    activity.textContent = "Bugaroo is still playing on the server. It is safe to lock this screen.";
+    activity.textContent = "Bugaroo is still testing on the server. It is safe to lock this screen.";
     jobPollTimer = setTimeout(() => pollJob(jobId), 2500);
   } catch (error) {
     if (!pollingJob || activeJobId !== jobId) return;
@@ -434,7 +468,7 @@ async function pollJob(jobId) {
       return;
     }
     pollFailures += 1;
-    activity.textContent = "Reconnecting to the playtest that is still running on the server…";
+    activity.textContent = "Reconnecting to the website test that is still running on the server…";
     jobPollTimer = setTimeout(() => pollJob(jobId), Math.min(8000, 2500 + pollFailures * 500));
   }
 }
@@ -443,7 +477,7 @@ function beginJobPolling(jobId, resumed = false) {
   stopJobPolling();
   pollingJob = true;
   pollFailures = 0;
-  if (resumed) activity.textContent = "Restoring the playtest that kept running while you were away…";
+  if (resumed) activity.textContent = "Restoring the website test that kept running while you were away…";
   void pollJob(jobId);
 }
 
@@ -455,7 +489,7 @@ function resumeSavedJob() {
   urlInput.value = saved.url;
   permissionInput.checked = true;
   updateOrigin();
-  prepareRunningView("Restoring the playtest that kept running while you were away…");
+  prepareRunningView("Restoring the website test that kept running while you were away…");
   beginJobPolling(saved.jobId, true);
 }
 
@@ -468,9 +502,9 @@ form.addEventListener("submit", async (event) => {
   try {
     const parsed = new URL(targetUrl);
     if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Enter a normal public website address.");
-    if (!permissionInput.checked) throw new Error("Confirm that you have permission to test this game.");
+    if (!permissionInput.checked) throw new Error("Confirm that you have permission to test this website.");
   } catch (error) {
-    showError(error.message || "Enter a valid game URL.");
+    showError(error.message || "Enter a valid website URL.");
     return;
   }
 
@@ -485,11 +519,11 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: targetUrl, permission: true, jobId }),
+      body: JSON.stringify({ url: targetUrl, permission: true, jobId, feedbackHistory: readLocalAdviceFeedback() }),
     });
     if (!response.ok || !response.body) {
       serverRejected = true;
-      const message = (await response.text()) || "The playtest could not start.";
+      const message = (await response.text()) || "The website test could not start.";
       throw new Error(message);
     }
 
@@ -516,7 +550,7 @@ form.addEventListener("submit", async (event) => {
       beginJobPolling(jobId);
       return;
     }
-    stopWithError(error.message || "The playtest stopped unexpectedly. Please try again.", jobId);
+    stopWithError(error.message || "The website test stopped unexpectedly. Please try again.", jobId);
   } finally {
     if (!pollingJob && !reportRendered && statePill.textContent !== "Stopped") setRunning(false);
   }

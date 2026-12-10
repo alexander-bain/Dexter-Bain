@@ -3,67 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Bugaroo — AI game playtester</title>
-  <meta name="description" content="Paste a public game URL. Bugaroo plays it in a real browser, explains verified bugs, and writes a copy-ready repair prompt.">
+  <title>Bugaroo — AI website tester</title>
+  <meta name="description" content="Paste any public website URL. Bugaroo explores it in a real browser, explains verified bugs, suggests 10 improvements, and writes a copy-ready repair prompt.">
   <meta name="theme-color" content="#2f49d1">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <main class="site-shell">
     <header class="topbar">
       <a class="brand" href="#top" aria-label="Bugaroo home"><span class="brand-mark" aria-hidden="true">B</span><span>Bugaroo</span></a>
       <div class="top-actions">
-        <span class="topbar-note"><span class="status-dot" aria-hidden="true"></span>Real browser playtests</span>
+        <span class="topbar-note"><span class="status-dot" aria-hidden="true"></span>Real browser website tests</span>
         <a class="arcade-link" href="../">Arcade</a>
       </div>
     </header>
 
     <section class="hero" id="top">
-      <p class="eyebrow">AI game tester</p>
-      <h1>Find the bugs.<em>Keep the fun.</em></h1>
-      <p class="hero-copy">Paste your game. Bugaroo learns the controls, plays a few rounds, reports verified bugs, and always finds 10 concrete ways the experience could be better.</p>
+      <p class="eyebrow">AI website tester</p>
+      <h1>Find the bugs.<em>Improve the site.</em></h1>
+      <p class="hero-copy">Paste any public website—from Bainluck to a shop, tool, portfolio, web app, or game. Bugaroo explores its main visitor journeys, reports verified bugs, and always finds 10 concrete ways it could be better.</p>
 
       <form class="url-card" id="playtest-form">
-        <label for="game-url">Public game URL</label>
+        <label for="game-url">Public website URL</label>
         <div class="url-row">
-          <input id="game-url" inputmode="url" autocapitalize="none" autocorrect="off" placeholder="https://your-game.example" required>
-          <button class="primary-button" id="start-button" type="submit">Start playtest</button>
+          <input id="game-url" inputmode="url" autocapitalize="none" autocorrect="off" placeholder="https://your-site.example" required>
+          <button class="primary-button" id="start-button" type="submit">Test website</button>
         </div>
         <label class="permission-check">
           <input id="permission" type="checkbox">
-          <span>I own this game or have permission to test it. Starting approves browser access to <strong id="permission-origin">the game address above</strong> and same-site redirects. Bugaroo will not sign in or make purchases.</span>
+          <span>I own this website or have permission to test it. Starting approves browser access to <strong id="permission-origin">the website address above</strong> and same-site redirects. Bugaroo will not sign in, contact anyone, submit forms, or make purchases.</span>
         </label>
         <p class="form-error" id="form-error" role="alert" hidden></p>
-        <p class="usage-note">Playtests use a real hosted browser and may take a few minutes. To protect the service, each visitor can start up to three per hour.</p>
-        <p class="background-note"><strong>Safe to lock your screen.</strong> Once the playtest starts, Bugaroo keeps working on the server. Close this tab or come back later and this page will restore the same run and report.</p>
+        <p class="usage-note">Website tests use a real hosted browser and may take a few minutes. To protect the service, each visitor can start up to three per hour.</p>
+        <p class="background-note"><strong>Safe to lock your screen.</strong> Once the test starts, Bugaroo keeps working on the server. Close this tab or come back later and this page will restore the same run and report.</p>
       </form>
     </section>
 
     <section class="workspace" aria-live="polite">
       <aside class="progress-panel">
         <div class="section-heading">
-          <div><p class="eyebrow">Playtest progress</p><h2 id="progress-title">Following the run</h2></div>
+          <div><p class="eyebrow">Website test progress</p><h2 id="progress-title">Following the run</h2></div>
           <span class="state-pill" id="state-pill">Ready</span>
         </div>
         <ol class="progress-list" id="progress-list">
           <li data-step="open_site"><span class="step-mark">1</span><span>Open site</span></li>
-          <li data-step="learn_controls"><span class="step-mark">2</span><span>Learn controls</span></li>
-          <li data-step="play_rounds"><span class="step-mark">3</span><span>Play rounds</span></li>
+          <li data-step="map_site"><span class="step-mark">2</span><span>Map site</span></li>
+          <li data-step="test_journeys"><span class="step-mark">3</span><span>Test journeys</span></li>
           <li data-step="stress_test"><span class="step-mark">4</span><span>Stress test</span></li>
           <li data-step="write_report"><span class="step-mark">5</span><span>Write report</span></li>
         </ol>
         <div class="eta-card" aria-live="polite">
           <span>Estimated time left</span>
           <strong id="eta-time">—</strong>
-          <p id="eta-change">The estimate will update as Bugaroo plays.</p>
+          <p id="eta-change">The estimate will update as Bugaroo explores.</p>
         </div>
-        <div class="live-note"><span class="live-kicker">Current activity</span><p id="activity">Paste a public game URL when you are ready.</p></div>
+        <div class="live-note"><span class="live-kicker">Current activity</span><p id="activity">Paste a public website URL when you are ready.</p></div>
         <figure class="live-view" id="live-view" hidden>
-          <img id="browser-shot" alt="Latest view from Bugaroo's browser playtest">
+          <img id="browser-shot" alt="Latest view from Bugaroo's browser website test">
           <figcaption>Latest browser view</figcaption>
         </figure>
-        <div class="waiting-view" id="waiting-view"><span class="waiting-orb">B</span><span>A live view will appear here while Bugaroo plays.</span></div>
+        <div class="waiting-view" id="waiting-view"><span class="waiting-orb">B</span><span>A live view will appear here while Bugaroo explores.</span></div>
         <dl class="run-stats" id="run-stats" hidden></dl>
       </aside>
 
@@ -72,7 +72,7 @@
           <span class="report-number">01</span>
           <div>
             <p class="eyebrow">Your report will include</p>
-            <h2>Only bugs the browser actually sees.</h2>
+            <h2>Only issues the browser actually sees.</h2>
             <p>Every finding includes plain-English evidence, exact steps to reproduce it, and a check that proves the repair worked. Every run also includes 10 specific improvements.</p>
           </div>
           <ul><li>Clear severity and impact</li><li>10 improvement ideas</li><li>Copy-ready AI-agent prompt</li></ul>
@@ -80,8 +80,8 @@
       </section>
     </section>
 
-    <footer><p><span>Bugaroo</span> · Evidence-led game QA</p><p>Only test sites you own or have permission to inspect.</p></footer>
+    <footer><p><span>Bugaroo</span> · Evidence-led website QA</p><p>Only test sites you own or have permission to inspect.</p></footer>
   </main>
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </body>
 </html>
