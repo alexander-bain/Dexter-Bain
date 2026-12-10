@@ -470,6 +470,7 @@ Return only the requested JSON report.`;
 
 export function registerBugarooRoutes(app, storage = {}) {
   app.get("/api/bugaroo/jobs/:jobId", (req, res) => {
+    res.set("X-Bugaroo-Advice-Model", "curated-v1");
     if (!checkOrigin(req)) return res.status(403).send("This website test must be viewed on dexterbain.com.");
     cleanPlaytestJobs();
     const jobId = String(req.params?.jobId || "").toLowerCase();
