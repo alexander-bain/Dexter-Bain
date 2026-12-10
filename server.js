@@ -9,6 +9,7 @@ import OpenAI from "openai";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { registerBugarooRoutes } from "./bugaroo-api.js";
 import { getDailyPlan, publicPlan } from "./math/curriculum.js";
 import { parseGeneratedSet, publicQuestion, scoreSubmission } from "./math/question-core.js";
 import { buildControlledQuestionSet } from "./math/question-bank.js";
@@ -17,6 +18,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(cors());
 app.use(bodyParser.json());
+registerBugarooRoutes(app);
 app.use((req, res, next) => {
   if (
     req.path.startsWith("/api/minigames") ||
