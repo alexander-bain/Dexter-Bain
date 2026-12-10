@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Closet · DexterBain</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6ef;color:#182b23;font:16px system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:36px 20px 70px}a{color:#245941}h1{font-size:clamp(42px,9vw,86px);letter-spacing:-.07em;margin:.2em 0}h2{margin:0 0 .5em}section{padding:clamp(16px,4vw,30px);margin:22px 0;border:1px solid #d7e2d6;border-radius:24px;background:white}button,input,select{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;background:#235840;color:white;cursor:pointer}button:disabled{opacity:.55;cursor:default}input,select{padding:8px;border:1px solid #879e91;border-radius:8px;max-width:100%}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin:14px 0}.card{border:1px solid #dde5db;border-radius:16px;padding:12px;display:grid;gap:8px}.card img{width:100%;height:155px;object-fit:contain;background:#f2f5ef;border-radius:10px}.muted,small{color:#506657}form{display:grid;gap:10px}form label{display:grid;gap:5px}form label:has([type=checkbox]){display:flex;align-items:center}fieldset{border:1px solid #d7e2d6;border-radius:12px}input[type=number]{width:85px}summary{cursor:pointer}details{margin-top:18px}[hidden]{display:none!important}
+</style>
+<main>
+<a href="../">← App Library</a>
+<h1>My Closet</h1>
+<section id="locked" hidden><p>Unlock Part 2 in the App Library to open your closet.</p><a href="../">Go to the App Library</a></section>
+<div id="planner" hidden>
+<section><h2>Today’s Outfit</h2><p id="date" class="muted"></p><div id="daily" aria-live="polite"></div></section>
+<section><h2>Rate Your Clothes</h2><label>Category <select id="filter"><option value="">All clothes</option><option>Shirt</option><option>Hoodie</option><option>Pants</option><option>Shorts</option></select></label><div id="closet" class="grid"></div>
+<details><summary>Add a clothing item</summary><form id="add">
+<label>Name <input name="name" maxlength="80" required></label>
+<label>Category <select name="category"><option>Shirt</option><option>Hoodie</option><option>Pants</option><option>Shorts</option></select></label>
+<label>Product page <input name="source" type="url" required></label>
+<label>Background-free product image <input name="image" type="url" required></label>
+<label><input name="approximate" type="checkbox"> Approximate match</label>
+<div><button>Add to closet</button></div>
+</form></details></section>
+<section><h2>Train the Bot</h2><p class="muted">Rate a whole outfit to teach the planner which pieces you like together.</p><button id="practice-button">Generate practice outfit</button><div id="practice" aria-live="polite"></div></section>
+<p id="status" role="status"></p>
+</div></main>
+<script type="module" src="./closet.js"></script></html>

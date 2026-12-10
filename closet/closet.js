@@ -1,0 +1,238 @@
+const get = id => document.getElementById(id);
+const storageKey = "dexter-closet-v1";
+const api = "https://dexter-bain.onrender.com/api/closet/outfit";
+if (sessionStorage.getItem("dexter-personal-unlocked") === "yes") {
+  get("planner").hidden = false;
+  start();
+} else {
+  get("locked").hidden = false;
+}
+
+function dateKey(offset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(value => String(value).padStart(2, "0")).join("-");
+}
+
+function start() {
+  const initial = { items: [], ratings: {}, worn: {}, daily: {}, feedback: [] };
+  function read() {
+    try { return { ...initial, ...JSON.parse(localStorage.getItem(storageKey)) }; }
+    catch { return structuredClone(initial); }
+  }
+  function update(change, message) {
+    const next = read();
+    change(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      get("status").textContent = message;
+      return next;
+    } catch {
+      get("status").textContent = "Your browser could not save this change.";
+      return null;
+    }
+  }
+  function element(tag, content, className) {
+    const node = document.createElement(tag);
+    node.textContent = content ?? "";
+    if (className) node.className = className;
+    return node;
+  }
+  function ratingForm(label, current, onSave) {
+    const form = element("form");
+    const field = element("label", label);
+    const input = element("input");
+    Object.assign(input, { type: "number", min: 1, max: 100, step: 1, required: true, value: current ?? "" });
+    field.append(input);
+    form.append(field, element("button", "Save rating"));
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      onSave(input.valueAsNumber);
+    });
+    return form;
+  }
+  function card(item) {
+    const node = element("article", "", "card");
+    const image = element("img");
+    Object.assign(image, { src: item.image, alt: item.name, loading: "lazy", referrerPolicy: "no-referrer" });
+    const source = element("a", item.approximate ? "Approximate match · Source" : "Product source");
+    Object.assign(source, { href: item.source, target: "_blank", rel: "noreferrer" });
+    node.append(image, element("strong", item.name), element("small", item.category), source);
+    return node;
+  }
+  function renderCloset() {
+    const state = read();
+    const category = get("filter").value;
+    const items = state.items.filter(item => !category || item.category === category);
+    get("closet").replaceChildren(...items.map(item => {
+      const node = card(item);
+      const rating = state.ratings[item.id];
+      const score = element("span", rating == null ? "Unrated" : rating + " / 100");
+      node.append(score, ratingForm("Item rating (1–100)", rating, value => {
+        if (update(next => { next.ratings[item.id] = value; }, "Item rating saved.")) {
+          score.textContent = value + " / 100";
+        }
+      }));
+      return node;
+    }));
+    if (!items.length) get("closet").append(element("p", category ? "No items in this category." : "Your closet is empty."));
+  }
+  function eligible(state) {
+    const recent = new Set(Array.from({ length: 7 }, (_, index) => dateKey(-index - 1)));
+    return state.items.filter(item => !Object.entries(state.worn).some(([day, ids]) => recent.has(day) && ids.includes(item.id)));
+  }
+  function candidates(items, state) {
+    const shirts = items.filter(item => item.category === "Shirt");
+    const bottoms = items.filter(item => ["Shorts", "Pants"].includes(item.category));
+    const layers = items.filter(item => item.category === "Hoodie");
+    const options = [];
+    for (const shirt of shirts.length ? shirts : [null]) {
+      for (const bottom of bottoms.length ? bottoms : [null]) {
+        for (const layer of [null, ...layers]) {
+          const pieces = [shirt, bottom, layer].filter(Boolean);
+          if (!pieces.length) continue;
+          const ids = pieces.map(item => item.id);
+          let score = pieces.reduce((sum, item) => sum + (state.ratings[item.id] ?? 60), 0) / pieces.length;
+          for (const feedback of state.feedback) {
+            const overlap = feedback.ids.filter(id => ids.includes(id)).length;
+            if (overlap >= 2) score += (feedback.rating - 55) * .16;
+          }
+          const recent = Object.values(state.daily).slice(-14);
+          if (recent.some(idsUsed => idsUsed.length === ids.length && ids.every(id => idsUsed.includes(id)))) score -= 14;
+          options.push({ ids, score: score + Math.random() * 18 });
+        }
+      }
+    }
+    return options.sort((a, b) => b.score - a.score).slice(0, 8);
+  }
+  async function recommend(options, state) {
+    if (options.length < 2) return options[0]?.ids ?? [];
+    const outfits = options.map(({ ids }) => ids.map(id => state.items.find(item => item.id === id)));
+    const feedback = state.feedback.slice(-12).map(entry => ({
+      rating: entry.rating,
+      items: entry.ids.map(id => state.items.find(item => item.id === id)?.name).filter(Boolean)
+    }));
+    try {
+      const response = await fetch(api, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          outfits: outfits.map(items => items.map(({ id, name, category }) => ({ name, category, rating: state.ratings[id] ?? null }))),
+          feedback
+        })
+      });
+      if (response.ok) {
+        const { index } = await response.json();
+        if (Number.isInteger(index) && options[index]) return options[index].ids;
+      }
+    } catch { /* The rankings also work offline. */ }
+    return options[0].ids;
+  }
+  let loading = false;
+  async function renderDaily() {
+    const day = dateKey();
+    get("date").textContent = new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(new Date());
+    const state = read();
+    const target = get("daily");
+    const available = eligible(state);
+    if (!state.daily[day] && available.length && !loading) {
+      loading = true;
+      target.replaceChildren(element("p", "Finding today’s outfit…"));
+      const ids = await recommend(candidates(available, state), state);
+      loading = false;
+      if (day !== dateKey()) return renderDaily();
+      if (!update(next => {
+        const allowed = eligible(next);
+        if (ids.every(id => allowed.some(item => item.id === id))) next.daily[day] ??= ids;
+      }, "")) {
+        target.replaceChildren(element("p", "Today’s outfit could not be saved."));
+        return;
+      }
+      return renderDaily();
+    }
+    if (loading) return;
+    const items = (state.daily[day] ?? []).map(id => state.items.find(item => item.id === id)).filter(Boolean);
+    target.replaceChildren();
+    if (!items.length) {
+      target.append(element("p", state.items.length ? "Every item is on its seven-day cooldown." : "Add clothes to get your first suggestion."));
+      return;
+    }
+    const missing = [];
+    if (!items.some(item => item.category === "Shirt")) missing.push("a shirt");
+    if (!items.some(item => ["Shorts", "Pants"].includes(item.category))) missing.push("pants or shorts");
+    if (missing.length) target.append(element("p", "No eligible " + missing.join(" or ") + " for this outfit."));
+    const grid = element("div", "", "grid");
+    grid.append(...items.map(card));
+    const form = element("form");
+    const group = element("fieldset");
+    group.append(element("legend", "Which pieces did you wear?"));
+    const boxes = items.map(item => {
+      const label = element("label");
+      const box = element("input");
+      Object.assign(box, { type: "checkbox", value: item.id, checked: (state.worn[day] ?? []).includes(item.id) });
+      label.append(box, item.name);
+      group.append(label);
+      return box;
+    });
+    form.append(group, element("button", "Mark as Worn"));
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (dateKey() !== day) return renderDaily();
+      const ids = boxes.filter(box => box.checked).map(box => box.value);
+      update(next => {
+        const otherItems = (next.worn[day] ?? []).filter(id => !items.some(item => item.id === id));
+        next.worn[day] = [...new Set([...otherItems, ...ids])];
+      }, ids.length ? "Wear history saved." : "No pieces logged for this outfit.");
+    });
+    target.append(grid, form);
+  }
+  let lastPractice = [];
+  get("practice-button").addEventListener("click", () => {
+    const state = read();
+    const target = get("practice");
+    if (!state.items.some(item => item.category === "Shirt") ||
+        !state.items.some(item => ["Shorts", "Pants"].includes(item.category))) {
+      target.replaceChildren(element("p", "Add at least one shirt and one pair of pants or shorts."));
+      return;
+    }
+    const options = candidates(state.items, state);
+    const ids = (options.find(option => option.ids.join() !== lastPractice.join()) ?? options[0]).ids;
+    lastPractice = ids;
+    const grid = element("div", "", "grid");
+    grid.append(...ids.map(id => card(state.items.find(item => item.id === id))));
+    const form = ratingForm("Outfit rating (1–100)", null, rating => {
+      if (update(next => { next.feedback.push({ ids, rating }); }, "Practice rating saved.")) {
+        form.replaceWith(element("p", "Saved " + rating + " / 100. Generate another outfit to keep training."));
+      }
+    });
+    target.replaceChildren(grid, form);
+  });
+  get("add").addEventListener("submit", event => {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const name = fields.get("name").trim();
+    const category = fields.get("category");
+    const source = new URL(fields.get("source"));
+    const image = new URL(fields.get("image"));
+    if (!name || ![source, image].every(url => url.protocol === "https:")) {
+      get("status").textContent = "Enter a name and HTTPS links for the product and image.";
+      return;
+    }
+    if (read().items.some(item => item.category === category && item.name.toLowerCase() === name.toLowerCase())) {
+      get("status").textContent = "That item is already in your closet.";
+      return;
+    }
+    if (update(next => {
+      next.items.push({ id: crypto.randomUUID(), name, category, source: source.href, image: image.href, approximate: fields.has("approximate") });
+    }, "Clothing item added.")) {
+      event.currentTarget.reset();
+      renderCloset();
+      renderDaily();
+    }
+  });
+  get("filter").addEventListener("change", renderCloset);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderDaily(); });
+  renderCloset();
+  renderDaily();
+}
