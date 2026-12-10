@@ -1,6 +1,46 @@
+import crypto from "node:crypto";
+
 const AGENTS_API = "https://api.openai.com/v1";
 const playtestWindows = new Map();
+const playtestJobs = new Map();
+const JOB_TTL_MS = 6 * 60 * 60 * 1000;
+const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let activePlaytests = 0;
+
+function cleanPlaytestJobs() {
+  const cutoff = Date.now() - JOB_TTL_MS;
+  for (const [jobId, job] of playtestJobs) {
+    if (job.updatedAt < cutoff) playtestJobs.delete(jobId);
+  }
+}
+
+function requestedJobId(value) {
+  if (value == null || value === "") return crypto.randomUUID();
+  if (typeof value !== "string" || !JOB_ID_PATTERN.test(value)) {
+    throw new Error("The playtest job ID is invalid.");
+  }
+  return value.toLowerCase();
+}
+
+function storedEvent(value) {
+  if (value?.type === "activity" && value.screenshot) {
+    return { type: "activity", title: value.title };
+  }
+  return value;
+}
+
+function publicJob(job) {
+  return {
+    id: job.id,
+    status: job.status,
+    url: job.url,
+    events: job.events,
+    report: job.report,
+    error: job.error,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+  };
+}
 
 function text(value, fallback = "", limit = 4000) {
   if (typeof value !== "string") return fallback;
@@ -326,9 +366,28 @@ Return only the requested JSON report.`;
 }
 
 export function registerBugarooRoutes(app) {
+  app.get("/api/bugaroo/jobs/:jobId", (req, res) => {
+    if (!checkOrigin(req)) return res.status(403).send("This playtest must be viewed on dexterbain.com.");
+    cleanPlaytestJobs();
+    const jobId = String(req.params?.jobId || "").toLowerCase();
+    if (!JOB_ID_PATTERN.test(jobId)) return res.status(400).send("The playtest job ID is invalid.");
+    const job = playtestJobs.get(jobId);
+    if (!job) return res.status(404).send("Playtest job not found.");
+    res.set("Cache-Control", "no-store");
+    return res.json(publicJob(job));
+  });
+
   app.post("/api/bugaroo/playtest", async (req, res) => {
     if (!checkOrigin(req)) return res.status(403).send("This playtest must start on dexterbain.com.");
     if (req.body?.permission !== true) return res.status(400).send("Permission confirmation is required.");
+    cleanPlaytestJobs();
+    let jobId;
+    try {
+      jobId = requestedJobId(req.body?.jobId);
+    } catch (error) {
+      return res.status(400).send(safeError(error));
+    }
+    if (playtestJobs.has(jobId)) return res.status(409).send("That playtest is already running or complete.");
     if (!takePlaytestSlot(req)) return res.status(429).send("You have reached the playtest limit. Try again in an hour.");
     if (activePlaytests >= 2) return res.status(429).send("Two playtests are already running. Try again shortly.");
     if (!process.env.OPENAI_API_KEY) return res.status(503).send("The playtest service is not configured yet.");
@@ -340,6 +399,18 @@ export function registerBugarooRoutes(app) {
       return res.status(400).send(safeError(error));
     }
 
+    const now = Date.now();
+    const job = {
+      id: jobId,
+      status: "running",
+      url: target.toString(),
+      events: [],
+      report: null,
+      error: "",
+      createdAt: now,
+      updatedAt: now,
+    };
+    playtestJobs.set(jobId, job);
     activePlaytests += 1;
     let sessionId = "";
     let streamAbort;
@@ -347,21 +418,32 @@ export function registerBugarooRoutes(app) {
     let responseClosed = false;
     res.on("close", () => {
       responseClosed = true;
-      try { streamAbort?.abort(); } catch { /* already closed */ }
     });
     res.status(200);
     res.set({
       "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store, no-transform",
       "X-Content-Type-Options": "nosniff",
+      "X-Bugaroo-Job-ID": jobId,
     });
     res.flushHeaders?.();
     const emit = (value) => {
+      const saved = storedEvent(value);
+      job.events.push(saved);
+      job.updatedAt = Date.now();
+      if (value?.type === "result") {
+        job.status = "completed";
+        job.report = value.report;
+      } else if (value?.type === "error") {
+        job.status = "failed";
+        job.error = value.message;
+      }
       if (!responseClosed && !res.writableEnded) res.write(`${JSON.stringify(value)}\n`);
     };
 
     try {
       const apiKey = process.env.OPENAI_API_KEY;
+      emit({ type: "job", jobId });
       emit({ type: "status", step: "open_site", message: "Opening the game in a protected browser…" });
       const sessionResponse = await agentRequest(apiKey, "/agents/sessions", {
         method: "POST",
@@ -473,7 +555,7 @@ export function registerBugarooRoutes(app) {
       const elapsedSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
       emit({ type: "result", report: normalizeReport(rawReport, target, activityCount, elapsedSeconds) });
     } catch (error) {
-      if (!responseClosed) emit({ type: "error", message: safeError(error) });
+      emit({ type: "error", message: safeError(error) });
     } finally {
       activePlaytests = Math.max(0, activePlaytests - 1);
       try { streamAbort?.abort(); } catch { /* already closed */ }

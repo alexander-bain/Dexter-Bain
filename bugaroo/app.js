@@ -1,4 +1,6 @@
-const API_URL = "https://dexter-bain.onrender.com/api/bugaroo/playtest";
+const API_BASE = "https://dexter-bain.onrender.com/api/bugaroo";
+const API_URL = `${API_BASE}/playtest`;
+const JOB_STORAGE_KEY = "bugaroo-active-playtest-v1";
 const steps = ["open_site", "learn_controls", "play_rounds", "stress_test", "write_report"];
 const form = document.querySelector("#playtest-form");
 const urlInput = document.querySelector("#game-url");
@@ -21,6 +23,12 @@ let countdownDeadline = 0;
 let playtestRunning = false;
 let currentStep = "open_site";
 let activityCount = 0;
+let activeJobId = "";
+let jobPollTimer = null;
+let pollingJob = false;
+let lastJobEventCount = 0;
+let pollFailures = 0;
+let reportRendered = false;
 
 const stepEstimates = {
   open_site: 150,
@@ -41,6 +49,50 @@ function normalizeUrl(value) {
   const trimmed = value.trim();
   if (!trimmed) return "";
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+function createJobId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (digit) => {
+    const random = globalThis.crypto?.getRandomValues
+      ? globalThis.crypto.getRandomValues(new Uint8Array(1))[0]
+      : Math.floor(Math.random() * 256);
+    return (Number(digit) ^ (random & (15 >> (Number(digit) / 4)))).toString(16);
+  });
+}
+
+function saveActiveJob(jobId, url) {
+  activeJobId = jobId;
+  try {
+    localStorage.setItem(JOB_STORAGE_KEY, JSON.stringify({ jobId, url, startedAt: Date.now() }));
+  } catch {
+    // The live page can still finish even when browser storage is unavailable.
+  }
+}
+
+function readActiveJob() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(JOB_STORAGE_KEY) || "null");
+    return saved && typeof saved.jobId === "string" && typeof saved.url === "string" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearActiveJob(jobId = activeJobId) {
+  try {
+    const saved = readActiveJob();
+    if (!saved || saved.jobId === jobId) localStorage.removeItem(JOB_STORAGE_KEY);
+  } catch {
+    // Nothing else is required when storage is unavailable.
+  }
+  if (activeJobId === jobId) activeJobId = "";
+}
+
+function stopJobPolling() {
+  pollingJob = false;
+  clearTimeout(jobPollTimer);
+  jobPollTimer = null;
 }
 
 function escapeHtml(value) {
@@ -137,7 +189,8 @@ function setRunning(running) {
   urlInput.disabled = running;
   permissionInput.disabled = running;
   startButton.textContent = running ? "Playing…" : "Start playtest";
-  statePill.textContent = running ? "Live" : "Ready";
+  if (running) statePill.textContent = "Live";
+  else if (!['Complete', 'Stopped'].includes(statePill.textContent)) statePill.textContent = "Ready";
   statePill.classList.toggle("is-running", running);
 }
 
@@ -167,6 +220,10 @@ function listHtml(items) {
 }
 
 function renderReport(report) {
+  reportRendered = true;
+  const completedJobId = activeJobId;
+  stopJobPolling();
+  clearActiveJob(completedJobId);
   const improvements = Array.isArray(report.improvements) ? report.improvements : [];
   const urgent = report.bugs.filter((bug) => bug.severity === "blocker" || bug.severity === "high").length;
   const findings = report.bugs.length
@@ -245,6 +302,118 @@ function renderReport(report) {
   etaChange.textContent = "Finished — the estimate is no longer changing.";
   etaChange.classList.remove("time-added", "time-removed");
   setStep("write_report", true);
+  setRunning(false);
+}
+
+function prepareRunningView(message) {
+  errorBox.hidden = true;
+  reportRendered = false;
+  setRunning(true);
+  startCountdown();
+  setStep("open_site");
+  progressTitle.textContent = "Following the run";
+  activity.textContent = message;
+  reportPanel.innerHTML = `<div class="empty-report running-report"><span class="waiting-orb">B</span><div><p class="eyebrow">Playtest underway</p><h2>Bugaroo is testing the game.</h2><p>You can lock your screen or close this tab. The report will be restored when you return.</p></div></div>`;
+  liveView.hidden = true;
+  waitingView.hidden = false;
+  runStats.hidden = true;
+}
+
+function handleUpdate(update) {
+  if (update.type === "job" && typeof update.jobId === "string") {
+    activeJobId = update.jobId;
+  } else if (update.type === "status") {
+    setStep(update.step);
+    activity.textContent = update.message;
+  } else if (update.type === "activity") {
+    activityCount += 1;
+    if (activityCount % 4 === 0 && currentStep !== "write_report") {
+      addCountdown(20, "Bugaroo found more interactions worth checking.");
+    }
+    activity.textContent = update.title;
+    if (update.screenshot) {
+      browserShot.src = update.screenshot;
+      liveView.hidden = false;
+      waitingView.hidden = true;
+    }
+  } else if (update.type === "result") {
+    renderReport(update.report);
+    activity.textContent = "Playtest complete. Your report is ready.";
+  } else if (update.type === "error") {
+    const error = new Error(update.message || "The playtest stopped unexpectedly.");
+    error.terminal = true;
+    throw error;
+  }
+}
+
+function stopWithError(message, jobId = activeJobId) {
+  stopJobPolling();
+  clearActiveJob(jobId);
+  showError(message || "The playtest stopped unexpectedly. Please try again.");
+  activity.textContent = "Playtest stopped.";
+  statePill.textContent = "Stopped";
+  finishCountdown("Stopped");
+  etaChange.textContent = "The countdown stopped with the playtest.";
+  setRunning(false);
+}
+
+async function pollJob(jobId) {
+  if (!pollingJob || activeJobId !== jobId) return;
+  try {
+    const response = await fetch(`${API_BASE}/jobs/${encodeURIComponent(jobId)}`, { cache: "no-store" });
+    if (response.status === 404) {
+      stopWithError("This saved playtest is no longer available. Please start a new one.", jobId);
+      return;
+    }
+    if (!response.ok) throw new Error("Bugaroo could not reconnect yet.");
+    const job = await response.json();
+    pollFailures = 0;
+    const events = Array.isArray(job.events) ? job.events : [];
+    for (const update of events.slice(lastJobEventCount)) {
+      handleUpdate(update);
+      if (reportRendered) return;
+    }
+    lastJobEventCount = events.length;
+    if (job.status === "completed") {
+      if (job.report && !reportRendered) handleUpdate({ type: "result", report: job.report });
+      return;
+    }
+    if (job.status === "failed") {
+      stopWithError(job.error || "The playtest stopped before it could finish.", jobId);
+      return;
+    }
+    activity.textContent = "Bugaroo is still playing on the server. It is safe to lock this screen.";
+    jobPollTimer = setTimeout(() => pollJob(jobId), 2500);
+  } catch (error) {
+    if (!pollingJob || activeJobId !== jobId) return;
+    if (error.terminal) {
+      stopWithError(error.message, jobId);
+      return;
+    }
+    pollFailures += 1;
+    activity.textContent = "Reconnecting to the playtest that is still running on the server…";
+    jobPollTimer = setTimeout(() => pollJob(jobId), Math.min(8000, 2500 + pollFailures * 500));
+  }
+}
+
+function beginJobPolling(jobId, resumed = false) {
+  stopJobPolling();
+  pollingJob = true;
+  pollFailures = 0;
+  if (resumed) activity.textContent = "Restoring the playtest that kept running while you were away…";
+  void pollJob(jobId);
+}
+
+function resumeSavedJob() {
+  const saved = readActiveJob();
+  if (!saved) return;
+  activeJobId = saved.jobId;
+  lastJobEventCount = 0;
+  urlInput.value = saved.url;
+  permissionInput.checked = true;
+  updateOrigin();
+  prepareRunningView("Restoring the playtest that kept running while you were away…");
+  beginJobPolling(saved.jobId, true);
 }
 
 urlInput.addEventListener("input", updateOrigin);
@@ -262,22 +431,24 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  setRunning(true);
-  startCountdown();
-  setStep("open_site");
-  activity.textContent = "Starting a protected browser session…";
-  reportPanel.innerHTML = `<div class="empty-report running-report"><span class="waiting-orb">B</span><div><p class="eyebrow">Playtest underway</p><h2>Bugaroo is testing the game.</h2><p>The report will appear here as soon as the hosted browser finishes.</p></div></div>`;
-  liveView.hidden = true;
-  waitingView.hidden = false;
-  runStats.hidden = true;
+  stopJobPolling();
+  const jobId = createJobId();
+  saveActiveJob(jobId, targetUrl);
+  lastJobEventCount = 0;
+  prepareRunningView("Starting a protected browser session…");
 
+  let serverRejected = false;
   try {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: targetUrl, permission: true }),
+      body: JSON.stringify({ url: targetUrl, permission: true, jobId }),
     });
-    if (!response.ok || !response.body) throw new Error((await response.text()) || "The playtest could not start.");
+    if (!response.ok || !response.body) {
+      serverRejected = true;
+      const message = (await response.text()) || "The playtest could not start.";
+      throw new Error(message);
+    }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -289,38 +460,24 @@ form.addEventListener("submit", async (event) => {
       buffer = lines.pop() || "";
       for (const line of lines) {
         if (!line.trim()) continue;
-        const update = JSON.parse(line);
-        if (update.type === "status") {
-          setStep(update.step);
-          activity.textContent = update.message;
-        } else if (update.type === "activity") {
-          activityCount += 1;
-          if (activityCount % 4 === 0 && currentStep !== "write_report") {
-            addCountdown(20, "Bugaroo found more interactions worth checking.");
-          }
-          activity.textContent = update.title;
-          if (update.screenshot) {
-            browserShot.src = update.screenshot;
-            liveView.hidden = false;
-            waitingView.hidden = true;
-          }
-        } else if (update.type === "result") {
-          renderReport(update.report);
-          activity.textContent = "Playtest complete. Your report is ready.";
-        } else if (update.type === "error") {
-          throw new Error(update.message);
-        }
+        lastJobEventCount += 1;
+        handleUpdate(JSON.parse(line));
+        if (reportRendered) return;
       }
       if (done) break;
     }
+    if (!reportRendered) beginJobPolling(jobId);
   } catch (error) {
-    showError(error.message || "The playtest stopped unexpectedly. Please try again.");
-    activity.textContent = "Playtest stopped.";
-    statePill.textContent = "Stopped";
-    finishCountdown("Stopped");
-    etaChange.textContent = "The countdown stopped with the playtest.";
+    if (!serverRejected && !error.terminal && activeJobId && !reportRendered) {
+      activity.textContent = "The screen connection paused, but Bugaroo is still running on the server…";
+      beginJobPolling(jobId);
+      return;
+    }
+    stopWithError(error.message || "The playtest stopped unexpectedly. Please try again.", jobId);
   } finally {
-    setRunning(false);
-    if (statePill.textContent === "Ready" && document.querySelector("#repair-prompt")) statePill.textContent = "Complete";
+    if (!pollingJob && !reportRendered && statePill.textContent !== "Stopped") setRunning(false);
   }
 });
+
+updateOrigin();
+resumeSavedJob();

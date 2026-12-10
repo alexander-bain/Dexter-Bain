@@ -80,6 +80,8 @@ button { cursor: pointer; }
 .permission-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--cobalt); }
 .permission-check strong { color: var(--ink); overflow-wrap: anywhere; }
 .usage-note { margin: 12px 4px 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.background-note { margin: 14px 0 0; padding: 13px 15px; color: #164f3d; background: var(--green-soft); border: 1px solid #b9e4d4; border-radius: 13px; font-size: .88rem; line-height: 1.5; }
+.background-note strong { color: var(--green); }
 .form-error { margin: 13px 4px 0; color: var(--red); font-weight: 750; }
 
 .workspace { display: grid; grid-template-columns: minmax(295px, .72fr) minmax(0, 1.65fr); min-height: 680px; border-top: 1px solid var(--line); }
