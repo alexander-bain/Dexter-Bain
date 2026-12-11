@@ -403,48 +403,113 @@ function start() {
     try { showHead(localStorage.getItem(fitPhotoKey)); }
     catch { showHead(null); }
     body.append(placeholder, head);
-    const label = element("label", "Use a cropped head photo");
+    const label = element("label", "Choose a face photo");
     const input = element("input");
     Object.assign(input, { type: "file", accept: "image/jpeg,image/png,image/webp" });
     label.append(input);
     const status = element("p", "", "muted");
     status.setAttribute("role", "status");
+
+    const editor = element("fieldset", "", "fit-crop-editor");
+    editor.hidden = true;
+    editor.append(element("legend", "Adjust the face crop"));
+    const addSlider = (title, min, max, value) => {
+      const field = element("label", title);
+      const slider = element("input");
+      Object.assign(slider, { type: "range", min, max, value });
+      slider.addEventListener("input", updateCrop);
+      field.append(slider);
+      editor.append(field);
+      return slider;
+    };
+    const zoom = addSlider("Zoom", 100, 600, 100);
+    const horizontal = addSlider("Left or right", 0, 100, 50);
+    const vertical = addSlider("Up or down", 0, 100, 50);
+    const save = element("button", "Save face");
+    save.type = "button";
+    editor.append(save);
+    const canvas = document.createElement("canvas");
+    canvas.width = 240;
+    canvas.height = 280;
+    let photo;
+    let crop;
+    let request = 0;
+
+    function updateCrop() {
+      if (!photo) return;
+      const ratio = canvas.width / canvas.height;
+      const height = Math.min(photo.naturalHeight, photo.naturalWidth / ratio) * 100 / Number(zoom.value);
+      const width = height * ratio;
+      const x = (photo.naturalWidth - width) * Number(horizontal.value) / 100;
+      const y = (photo.naturalHeight - height) * Number(vertical.value) / 100;
+      canvas.getContext("2d").drawImage(photo, x, y, width, height, 0, 0, canvas.width, canvas.height);
+      crop = canvas.toDataURL("image/jpeg", 0.9);
+      showHead(crop);
+    }
+    let drag;
+    head.draggable = false;
+    head.addEventListener("pointerdown", event => {
+      if (!photo || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+        horizontal: Number(horizontal.value), vertical: Number(vertical.value) };
+      head.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    head.addEventListener("pointermove", event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const clamp = value => Math.max(0, Math.min(100, value));
+      horizontal.value = clamp(drag.horizontal - (event.clientX - drag.x) * 1.2);
+      vertical.value = clamp(drag.vertical - (event.clientY - drag.y) * 1.2);
+      updateCrop();
+    });
+    head.addEventListener("lostpointercapture", () => { drag = null; });
+
     input.addEventListener("change", () => {
       const file = input.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        const photo = new Image();
-        photo.addEventListener("error", () => { status.textContent = "Choose a JPG, PNG, or WebP photo."; });
-        photo.addEventListener("load", () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = 240;
-          canvas.height = 240;
-          const size = Math.min(photo.width, photo.height);
-          canvas.getContext("2d").drawImage(photo, (photo.width - size) / 2, (photo.height - size) / 2, size, size, 0, 0, 240, 240);
-          const src = canvas.toDataURL("image/jpeg", 0.9);
-          showHead(src);
-          try {
-            localStorage.setItem(fitPhotoKey, src);
-            status.textContent = "Head photo saved in this browser.";
-          } catch {
-            status.textContent = "Photo is visible until you reload.";
-          }
-        });
-        photo.src = reader.result;
+      const id = ++request;
+      const candidate = new Image();
+      const url = URL.createObjectURL(file);
+      candidate.addEventListener("error", () => {
+        URL.revokeObjectURL(url);
+        if (id === request) status.textContent = "Choose a JPG, PNG, or WebP photo.";
       });
-      reader.readAsDataURL(file);
+      candidate.addEventListener("load", () => {
+        URL.revokeObjectURL(url);
+        if (id !== request) return;
+        photo = candidate;
+        zoom.value = 100;
+        horizontal.value = vertical.value = 50;
+        editor.hidden = false;
+        head.classList.add("fit-head-editable");
+        updateCrop();
+        status.textContent = "Drag your face in the preview or use the sliders to line it up.";
+      });
+      candidate.src = url;
+    });
+    save.addEventListener("click", () => {
+      if (!crop) return;
+      try {
+        localStorage.setItem(fitPhotoKey, crop);
+        status.textContent = "Face saved in this browser.";
+      } catch {
+        status.textContent = "Face is visible until you reload.";
+      }
     });
     const remove = element("button", "Remove head photo");
     remove.type = "button";
     remove.addEventListener("click", () => {
+      ++request;
+      photo = crop = null;
+      editor.hidden = true;
+      head.classList.remove("fit-head-editable");
       try { localStorage.removeItem(fitPhotoKey); }
       catch { /* The current preview can still be cleared. */ }
       input.value = "";
       showHead(null);
       status.textContent = "Head photo removed.";
     });
-    figure.append(body, element("figcaption", "Approximate fit preview"), label, remove, status);
+    figure.append(body, element("figcaption", "Approximate fit preview"), label, editor, remove, status);
     return figure;
   }
 
