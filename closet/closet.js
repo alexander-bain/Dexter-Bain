@@ -462,8 +462,7 @@ function start() {
     });
     head.addEventListener("lostpointercapture", () => { drag = null; });
 
-    input.addEventListener("change", () => {
-      const file = input.files[0];
+    function choosePhoto(file) {
       if (!file) return;
       const id = ++request;
       const candidate = new Image();
@@ -484,6 +483,16 @@ function start() {
         status.textContent = "Drag your face in the preview or use the sliders to line it up.";
       });
       candidate.src = url;
+    }
+    input.addEventListener("change", () => choosePhoto(input.files[0]));
+    const paste = element("input");
+    Object.assign(paste, { type: "text", placeholder: "Paste a copied photo" });
+    paste.setAttribute("aria-label", "Paste a copied photo");
+    paste.addEventListener("paste", event => {
+      const file = [...event.clipboardData.files].find(item => item.type.startsWith("image/"));
+      if (!file) return;
+      event.preventDefault();
+      choosePhoto(file);
     });
     save.addEventListener("click", () => {
       if (!crop) return;
@@ -507,7 +516,7 @@ function start() {
       showHead(null);
       status.textContent = "No face photo is saved in this browser.";
     });
-    figure.append(body, element("figcaption", "Approximate fit preview"), label, editor, remove, status);
+    figure.append(body, element("figcaption", "Approximate fit preview"), label, paste, editor, remove, status);
     return figure;
   }
 
