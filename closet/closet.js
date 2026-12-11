@@ -175,6 +175,14 @@ const wardrobe = [
     "category": "Hoodie",
     "image": "./garments/slate-blue-triangle-hoodie.png",
     "fromPhoto": true
+  },
+  {
+    "id": "navy-maize-michigan-hoodie",
+    "name": "Michigan navy and maize pullover hoodie",
+    "category": "Hoodie",
+    "image": "./garments/navy-maize-michigan-hoodie.png",
+    "fromPhoto": true,
+    "approximate": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
@@ -258,7 +266,7 @@ function start() {
     Object.assign(image, { src: item.image, alt: item.name, loading: "lazy", referrerPolicy: "no-referrer" });
     node.append(image, element("strong", item.name), element("small", item.category));
     if (item.fromPhoto) {
-      node.append(element("small", "Recreated from your photo"));
+      node.append(element("small", item.approximate ? "Recreated from your photo · Approximate graphic" : "Recreated from your photo"));
     }
     if (item.source) {
       const source = element("a", item.approximate ? "Approximate match · Source" : "Product source");
