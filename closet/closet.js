@@ -394,20 +394,18 @@ function start() {
     body.classList.toggle("fit-long-sleeves", Boolean(longSleeves));
     const head = element("img", "", "fit-head");
     head.alt = "";
-    const placeholder = element("div", "", "fit-head fit-head-placeholder");
     function showHead(src) {
       head.hidden = !src;
-      placeholder.hidden = Boolean(src);
       if (src) head.src = src;
     }
     try { showHead(localStorage.getItem(fitPhotoKey)); }
     catch { showHead(null); }
-    body.append(placeholder, head);
+    body.append(head);
     const label = element("label", "Choose a face photo");
     const input = element("input");
     Object.assign(input, { type: "file", accept: "image/jpeg,image/png,image/webp" });
     label.append(input);
-    const status = element("p", "", "muted");
+    const status = element("p", head.hidden ? "No face photo is saved in this browser." : "", "muted");
     status.setAttribute("role", "status");
 
     const editor = element("fieldset", "", "fit-crop-editor");
@@ -507,7 +505,7 @@ function start() {
       catch { /* The current preview can still be cleared. */ }
       input.value = "";
       showHead(null);
-      status.textContent = "Head photo removed.";
+      status.textContent = "No face photo is saved in this browser.";
     });
     figure.append(body, element("figcaption", "Approximate fit preview"), label, editor, remove, status);
     return figure;
