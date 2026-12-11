@@ -112,6 +112,27 @@ const wardrobe = [
     "category": "Shirt",
     "image": "./garments/cream-stanford-wordmark-tee.png",
     "fromPhoto": true
+  },
+  {
+    "id": "maroon-bears-hoodie",
+    "name": "Maroon Bears pullover hoodie",
+    "category": "Hoodie",
+    "image": "./garments/maroon-bears-hoodie.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "olive-branch-print-shorts",
+    "name": "Olive-gray shorts with dark branch print",
+    "category": "Shorts",
+    "image": "./garments/olive-branch-print-shorts.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "blue-gray-knit-stripe-tee",
+    "name": "Blue-gray textured stripe tee",
+    "category": "Shirt",
+    "image": "./garments/blue-gray-knit-stripe-tee.png",
+    "fromPhoto": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
