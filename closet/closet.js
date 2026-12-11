@@ -147,6 +147,13 @@ const wardrobe = [
     "category": "Pants",
     "image": "./garments/dark-patch-pocket-pants.png",
     "fromPhoto": true
+  },
+  {
+    "id": "mocha-pullover-hoodie",
+    "name": "Mocha pullover hoodie",
+    "category": "Hoodie",
+    "image": "./garments/mocha-pullover-hoodie.png",
+    "fromPhoto": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
