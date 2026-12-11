@@ -161,6 +161,13 @@ const wardrobe = [
     "category": "Shirt",
     "image": "./garments/in-n-out-california-tee.png",
     "fromPhoto": true
+  },
+  {
+    "id": "charcoal-stanford-tee",
+    "name": "Charcoal Stanford wordmark tee",
+    "category": "Shirt",
+    "image": "./garments/charcoal-stanford-tee.png",
+    "fromPhoto": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
