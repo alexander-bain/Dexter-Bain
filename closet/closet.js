@@ -90,11 +90,41 @@ const wardrobe = [
     "category": "Shirt",
     "image": "./garments/monster-energy-no-1-jersey.png",
     "fromPhoto": true
+  },
+  {
+    "id": "stussy-paris-navy-tee",
+    "name": "Navy Stüssy Paris Chapter tee",
+    "category": "Shirt",
+    "image": "./garments/stussy-paris-navy-tee.png",
+    "fromPhoto": true,
+    "source": "https://www.thelaststep.fr/en/products/stussy-paris-tee-navy"
+  },
+  {
+    "id": "billabong-adventure-division-tee",
+    "name": "Off-white Billabong Adventure Division tee",
+    "category": "Shirt",
+    "image": "./garments/billabong-adventure-division-tee.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "cream-stanford-wordmark-tee",
+    "name": "Cream Stanford University wordmark tee",
+    "category": "Shirt",
+    "image": "./garments/cream-stanford-wordmark-tee.png",
+    "fromPhoto": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
 
 const get = id => document.getElementById(id);
+const startingElo = 1200;
+const eloK = 32;
+
+function eloChange(left, right, result) {
+  const expected = 1 / (1 + 10 ** ((right - left) / 400));
+  return eloK * (result - expected);
+}
+
 const storageKey = "dexter-closet-v1";
 const api = "https://dexter-bain.onrender.com/api/closet/outfit";
 if (sessionStorage.getItem("dexter-personal-unlocked") === "yes") {
@@ -112,7 +142,7 @@ function dateKey(offset = 0) {
 }
 
 function start() {
-  const initial = { items: [], ratings: {}, worn: {}, daily: {}, feedback: [] };
+  const initial = { items: [], ratings: {}, elo: {}, worn: {}, daily: {}, feedback: [] };
   function read() {
     let saved;
     try { saved = JSON.parse(localStorage.getItem(storageKey)); }
@@ -166,29 +196,99 @@ function start() {
     node.append(image, element("strong", item.name), element("small", item.category));
     if (item.fromPhoto) {
       node.append(element("small", "Recreated from your photo"));
-    } else {
+    }
+    if (item.source) {
       const source = element("a", item.approximate ? "Approximate match · Source" : "Product source");
       Object.assign(source, { href: item.source, target: "_blank", rel: "noreferrer" });
       node.append(source);
     }
     return node;
   }
+  function eloOf(state, id) {
+    return state.elo[id]?.rating ?? startingElo;
+  }
+  function preference(state, id) {
+    if (!state.elo[id]?.matches) return state.ratings[id] ?? null;
+    const rating = eloOf(state, id);
+    return Math.max(1, Math.min(100, Math.round(60 + (rating - startingElo) / 4)));
+  }
+  function visibleItems(state) {
+    const category = get("filter").value;
+    return state.items.filter(item => !category || item.category === category);
+  }
+  let previousPair;
+  function renderMatch(message = "") {
+    const state = read();
+    const items = visibleItems(state);
+    const target = get("match");
+    const status = get("match-status");
+    status.textContent = message;
+    const pairs = [];
+    for (const [index, left] of items.entries()) {
+      for (const right of items.slice(index + 1)) {
+        if (left.category !== right.category) continue;
+        const key = [left.id, right.id].sort().join(":");
+        const matches = (state.elo[left.id]?.matches ?? 0) + (state.elo[right.id]?.matches ?? 0);
+        const gap = Math.abs(eloOf(state, left.id) - eloOf(state, right.id));
+        pairs.push({ left, right, key, priority: matches * 100 + gap + Math.random() });
+      }
+    }
+    pairs.sort((a, b) => a.priority - b.priority);
+    const pair = pairs.find(option => option.key !== previousPair) ?? pairs[0];
+    if (!pair) {
+      target.replaceChildren(element("p", "You need two pieces in the same category to compare them."));
+      return;
+    }
+    previousPair = pair.key;
+    const { left, right } = pair;
+    function vote(result) {
+      const next = update(saved => {
+        const leftElo = eloOf(saved, left.id);
+        const rightElo = eloOf(saved, right.id);
+        const change = eloChange(leftElo, rightElo, result);
+        saved.elo[left.id] = { rating: leftElo + change, matches: (saved.elo[left.id]?.matches ?? 0) + 1 };
+        saved.elo[right.id] = { rating: rightElo - change, matches: (saved.elo[right.id]?.matches ?? 0) + 1 };
+      }, "");
+      if (!next) {
+        status.textContent = "Your browser could not save this vote.";
+        return;
+      }
+      const outcome = result === 0.5 ? "Tie saved." : (result === 1 ? left.name : right.name) + " won.";
+      renderCloset();
+      renderMatch(outcome);
+      get("match-heading").focus();
+    }
+    const grid = element("div", "", "grid matchup");
+    for (const [item, result] of [[left, 1], [right, 0]]) {
+      const node = card(item);
+      const button = element("button", "Pick " + item.name);
+      button.addEventListener("click", () => vote(result));
+      node.append(element("span", Math.round(eloOf(state, item.id)) + " Elo"), button);
+      grid.append(node);
+    }
+    const controls = element("div", "", "row");
+    const tie = element("button", "Tie");
+    tie.addEventListener("click", () => vote(0.5));
+    const skip = element("button", "Skip");
+    skip.disabled = pairs.length < 2;
+    skip.addEventListener("click", () => {
+      renderMatch("Matchup skipped.");
+      get("match-heading").focus();
+    });
+    controls.append(tie, skip);
+    target.replaceChildren(grid, controls);
+  }
   function renderCloset() {
     const state = read();
-    const category = get("filter").value;
-    const items = state.items.filter(item => !category || item.category === category);
+    const items = visibleItems(state).sort((a, b) => eloOf(state, b.id) - eloOf(state, a.id));
     get("closet").replaceChildren(...items.map(item => {
       const node = card(item);
-      const rating = state.ratings[item.id];
-      const score = element("span", rating == null ? "Unrated" : rating + " / 100");
-      node.append(score, ratingForm("Item rating (1–100)", rating, value => {
-        if (update(next => { next.ratings[item.id] = value; }, "Item rating saved.")) {
-          score.textContent = value + " / 100";
-        }
-      }));
+      const count = state.elo[item.id]?.matches ?? 0;
+      node.append(element("span", Math.round(eloOf(state, item.id)) + " Elo"));
+      node.append(element("small", count === 1 ? "1 matchup" : count + " matchups"));
       return node;
     }));
-    if (!items.length) get("closet").append(element("p", category ? "No items in this category." : "Your closet is empty."));
+    if (!items.length) get("closet").append(element("p", "No items in this category."));
   }
   function eligible(state) {
     const recent = new Set(Array.from({ length: 7 }, (_, index) => dateKey(-index - 1)));
@@ -205,7 +305,7 @@ function start() {
           const pieces = [shirt, bottom, layer].filter(Boolean);
           if (!pieces.length) continue;
           const ids = pieces.map(item => item.id);
-          let score = pieces.reduce((sum, item) => sum + (state.ratings[item.id] ?? 60), 0) / pieces.length;
+          let score = pieces.reduce((sum, item) => sum + (preference(state, item.id) ?? 60), 0) / pieces.length;
           for (const feedback of state.feedback) {
             const overlap = feedback.ids.filter(id => ids.includes(id)).length;
             if (overlap >= 2) score += (feedback.rating - 55) * .16;
@@ -230,7 +330,7 @@ function start() {
         method: "POST", headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
-          outfits: outfits.map(items => items.map(({ id, name, category }) => ({ name, category, rating: state.ratings[id] ?? null }))),
+          outfits: outfits.map(items => items.map(({ id, name, category }) => ({ name, category, rating: preference(state, id) }))),
           feedback
         })
       });
@@ -340,11 +440,13 @@ function start() {
     }, "Clothing item added.")) {
       event.currentTarget.reset();
       renderCloset();
+      renderMatch();
       renderDaily();
     }
   });
-  get("filter").addEventListener("change", renderCloset);
+  get("filter").addEventListener("change", () => { renderCloset(); renderMatch(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderDaily(); });
   renderCloset();
+  renderMatch();
   renderDaily();
 }
