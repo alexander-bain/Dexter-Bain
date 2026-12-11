@@ -133,6 +133,20 @@ const wardrobe = [
     "category": "Shirt",
     "image": "./garments/blue-gray-knit-stripe-tee.png",
     "fromPhoto": true
+  },
+  {
+    "id": "firenze-italia-hoodie",
+    "name": "Black Firenze Italia hoodie",
+    "category": "Hoodie",
+    "image": "./garments/firenze-italia-hoodie.png",
+    "fromPhoto": true
+  },
+  {
+    "id": "dark-patch-pocket-pants",
+    "name": "Dark drawstring pants with patch pockets",
+    "category": "Pants",
+    "image": "./garments/dark-patch-pocket-pants.png",
+    "fromPhoto": true
   }
 ];
 const retiredItems = new Set(["gray-tee", "blue-hoodie", "charcoal-joggers", "black-shorts", "khaki-shorts", "vuori-kore-light-gray", "off-white-rib-crew-tee", "masters-blue-pullover", "navy-small-print-shirt", "black-pattern-trim-court-shorts"]);
