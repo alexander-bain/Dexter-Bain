@@ -366,6 +366,88 @@ function start() {
     return options[0].ids;
   }
   let loading = false;
+  const fitPhotoKey = "dexter-closet-fit-photo";
+  function fitPreview(items) {
+    const shirt = items.find(item => item.category === "Shirt");
+    const hoodie = items.find(item => item.category === "Hoodie");
+    const bottom = items.find(item => ["Shorts", "Pants"].includes(item.category));
+    const sleeveless = !hoodie && /sonics-green.*jersey/.test(shirt?.id ?? "");
+    const longSleeves = hoodie || ["car-logo-long-sleeve", "cream-henley-photo"].includes(shirt?.id);
+    const figure = element("figure", "", "fit-preview");
+    figure.setAttribute("aria-label", "Outfit preview wearing " + items.map(item => item.name).join(", "));
+    const body = element("div", "", "fit-body");
+    body.setAttribute("aria-hidden", "true");
+    body.append(element("div", "", "fit-neck"));
+    for (const side of ["left", "right"]) {
+      body.append(element("div", "", "fit-arm fit-" + side));
+      if (bottom) body.append(element("div", "", "fit-leg fit-" + side));
+    }
+    function place(item, position) {
+      if (!item) return;
+      const image = element("img", "", "fit-garment fit-" + position);
+      Object.assign(image, { src: item.image, alt: "", referrerPolicy: "no-referrer" });
+      body.append(image);
+    }
+    place(bottom, bottom?.category === "Pants" ? "pants" : "shorts");
+    place(shirt, sleeveless ? "tank" : "shirt");
+    place(hoodie, "hoodie");
+    body.classList.toggle("fit-long-sleeves", Boolean(longSleeves));
+    const head = element("img", "", "fit-head");
+    head.alt = "";
+    const placeholder = element("div", "", "fit-head fit-head-placeholder");
+    function showHead(src) {
+      head.hidden = !src;
+      placeholder.hidden = Boolean(src);
+      if (src) head.src = src;
+    }
+    try { showHead(localStorage.getItem(fitPhotoKey)); }
+    catch { showHead(null); }
+    body.append(placeholder, head);
+    const label = element("label", "Use a cropped head photo");
+    const input = element("input");
+    Object.assign(input, { type: "file", accept: "image/jpeg,image/png,image/webp" });
+    label.append(input);
+    const status = element("p", "", "muted");
+    status.setAttribute("role", "status");
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        const photo = new Image();
+        photo.addEventListener("error", () => { status.textContent = "Choose a JPG, PNG, or WebP photo."; });
+        photo.addEventListener("load", () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 240;
+          canvas.height = 240;
+          const size = Math.min(photo.width, photo.height);
+          canvas.getContext("2d").drawImage(photo, (photo.width - size) / 2, (photo.height - size) / 2, size, size, 0, 0, 240, 240);
+          const src = canvas.toDataURL("image/jpeg", 0.9);
+          showHead(src);
+          try {
+            localStorage.setItem(fitPhotoKey, src);
+            status.textContent = "Head photo saved in this browser.";
+          } catch {
+            status.textContent = "Photo is visible until you reload.";
+          }
+        });
+        photo.src = reader.result;
+      });
+      reader.readAsDataURL(file);
+    });
+    const remove = element("button", "Remove head photo");
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      try { localStorage.removeItem(fitPhotoKey); }
+      catch { /* The current preview can still be cleared. */ }
+      input.value = "";
+      showHead(null);
+      status.textContent = "Head photo removed.";
+    });
+    figure.append(body, element("figcaption", "Approximate fit preview"), label, remove, status);
+    return figure;
+  }
+
   async function renderDaily() {
     const day = dateKey();
     get("date").textContent = new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(new Date());
@@ -421,7 +503,7 @@ function start() {
         next.worn[day] = [...new Set([...otherItems, ...ids])];
       }, ids.length ? "Wear history saved." : "No pieces logged for this outfit.");
     });
-    target.append(grid, form);
+    target.append(fitPreview(items), grid, form);
   }
   let lastPractice = [];
   get("practice-button").addEventListener("click", () => {
