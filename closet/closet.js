@@ -233,9 +233,12 @@ function start() {
     const rating = eloOf(state, id);
     return Math.max(1, Math.min(100, Math.round(60 + (rating - startingElo) / 4)));
   }
+  function eloCategory(item) {
+    return ["Pants", "Shorts"].includes(item.category) ? "Bottoms" : item.category;
+  }
   function visibleItems(state) {
     const category = get("filter").value;
-    return state.items.filter(item => !category || item.category === category);
+    return state.items.filter(item => !category || eloCategory(item) === category);
   }
   let previousPair;
   function renderMatch(message = "") {
@@ -247,7 +250,7 @@ function start() {
     const pairs = [];
     for (const [index, left] of items.entries()) {
       for (const right of items.slice(index + 1)) {
-        if (left.category !== right.category) continue;
+        if (eloCategory(left) !== eloCategory(right)) continue;
         const key = [left.id, right.id].sort().join(":");
         const matches = (state.elo[left.id]?.matches ?? 0) + (state.elo[right.id]?.matches ?? 0);
         const gap = Math.abs(eloOf(state, left.id) - eloOf(state, right.id));
