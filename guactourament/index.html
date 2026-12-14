@@ -6,38 +6,45 @@
   <meta name="theme-color" content="#f4f6ef">
   <title>Guac Tournament</title>
   <link rel="icon" href="images/entry-1.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261213">
+  <link rel="stylesheet" href="styles.css?v=20261213-2">
 </head>
 <body>
   <main class="app">
     <header>
-      <p class="eyebrow">8 photos · 1 winner</p>
+      <p class="eyebrow">8 photos · 1 champion</p>
       <h1>Guac Tournament</h1>
-      <p class="instructions">Tap to view full screen. Double-tap your favorite to move it on.</p>
+      <p>Click a photo to see it big. Double-click it to move it forward.</p>
     </header>
 
-    <section class="status" aria-live="polite">
-      <strong id="roundName">Round of 8</strong>
-      <span id="matchCount">Match 1 of 4</span>
+    <section class="bracket-shell" aria-label="Guac photo tournament bracket">
+      <div class="round-labels" aria-hidden="true">
+        <span>Round of 8</span>
+        <span>Semis</span>
+        <span>Final</span>
+        <span>Winner</span>
+      </div>
+      <div id="bracket" class="bracket">
+        <svg class="connectors" viewBox="0 0 360 448" aria-hidden="true">
+          <path d="M56 28H77V56H97 M56 84H77V56 M56 140H77V168H97 M56 196H77V168 M56 252H77V280H97 M56 308H77V280 M56 364H77V392H97 M56 420H77V392"/>
+          <path d="M153 56H174V112H194 M153 168H174V112 M153 280H174V336H194 M153 392H174V336"/>
+          <path d="M250 112H271V224H291 M250 336H271V224"/>
+        </svg>
+        <div id="round8" class="round-slots"></div>
+        <div id="semis" class="round-slots"></div>
+        <div id="finals" class="round-slots"></div>
+        <div id="champion" class="round-slots"></div>
+      </div>
     </section>
 
-    <section id="match" class="match" aria-label="Current matchup"></section>
-
-    <section id="winner" class="winner" hidden>
-      <p class="eyebrow">Champion</p>
-      <h2>Winner!</h2>
-      <img id="winnerImage" alt="Tournament winner">
-    </section>
-
-    <button id="restart" class="restart" type="button">Restart tournament</button>
+    <p id="status" class="status" aria-live="polite">Choose one photo from each connected pair.</p>
+    <button id="restart" class="restart" type="button">Restart bracket</button>
   </main>
 
   <dialog id="viewer" class="viewer">
     <button id="closeViewer" class="close" type="button" aria-label="Close full-screen photo">×</button>
     <img id="viewerImage" alt="Full-screen tournament entry">
-    <p>Double-tap to choose</p>
   </dialog>
 
-  <script src="app.js?v=20261213"></script>
+  <script src="app.js?v=20261213-2"></script>
 </body>
 </html>

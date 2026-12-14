@@ -4,65 +4,76 @@ const entries = Array.from({ length: 8 }, (_, index) => ({
   alt: `Guac tournament entry ${index + 1}`,
 }));
 
-const roundName = document.querySelector('#roundName');
-const matchCount = document.querySelector('#matchCount');
-const match = document.querySelector('#match');
-const winner = document.querySelector('#winner');
-const winnerImage = document.querySelector('#winnerImage');
+const round8 = document.querySelector('#round8');
+const semis = document.querySelector('#semis');
+const finals = document.querySelector('#finals');
+const champion = document.querySelector('#champion');
+const status = document.querySelector('#status');
 const restart = document.querySelector('#restart');
 const viewer = document.querySelector('#viewer');
 const viewerImage = document.querySelector('#viewerImage');
 const closeViewer = document.querySelector('#closeViewer');
 
-let round = entries.slice();
-let nextRound = [];
-let matchIndex = 0;
-let viewedEntry = null;
+const positions = {
+  round8: [0, 56, 112, 168, 224, 280, 336, 392],
+  semis: [28, 140, 252, 364],
+  finals: [84, 308],
+  champion: [196],
+};
+
+let quarterfinalWinners = [null, null, null, null];
+let semifinalWinners = [null, null];
+let championEntry = null;
 let tapTimer = null;
-let lastTap = { id: null, time: 0 };
-
-function labelForRound(count) {
-  if (count === 8) return 'Round of 8';
-  if (count === 4) return 'Semifinals';
-  return 'Final';
-}
-
-function choose(entry) {
-  clearTimeout(tapTimer);
-  tapTimer = null;
-  if (viewer.open) viewer.close();
-  nextRound.push(entry);
-  matchIndex += 2;
-
-  if (matchIndex >= round.length) {
-    if (nextRound.length === 1) {
-      showWinner(nextRound[0]);
-      return;
-    }
-    round = nextRound;
-    nextRound = [];
-    matchIndex = 0;
-  }
-
-  renderMatch();
-}
+let lastTap = { key: '', time: 0 };
 
 function openViewer(entry) {
-  viewedEntry = entry;
   viewerImage.src = entry.src;
   viewerImage.alt = entry.alt;
   if (!viewer.open) viewer.showModal();
 }
 
-function handleTap(entry) {
+function choose(round, index, entry) {
+  if (round === 'round8') {
+    quarterfinalWinners[Math.floor(index / 2)] = entry;
+    semifinalWinners = [null, null];
+    championEntry = null;
+    status.textContent = quarterfinalWinners.every(Boolean)
+      ? 'Quarterfinals complete. Choose the semifinal winners.'
+      : 'Moved forward! Keep choosing from the connected pairs.';
+  } else if (round === 'semis') {
+    const match = Math.floor(index / 2);
+    const pair = quarterfinalWinners.slice(match * 2, match * 2 + 2);
+    if (!pair.every(Boolean)) {
+      status.textContent = 'Finish the connected round first.';
+      return;
+    }
+    semifinalWinners[match] = entry;
+    championEntry = null;
+    status.textContent = semifinalWinners.every(Boolean)
+      ? 'Finalists set. Double-click the champion.'
+      : 'One finalist chosen.';
+  } else if (round === 'finals') {
+    if (!semifinalWinners.every(Boolean)) {
+      status.textContent = 'Choose both semifinal winners first.';
+      return;
+    }
+    championEntry = entry;
+    status.textContent = 'Champion crowned!';
+  }
+  renderBracket();
+}
+
+function handleTap(round, index, entry) {
+  const key = `${round}-${index}-${entry.id}`;
   const now = Date.now();
-  const isDoubleTap = lastTap.id === entry.id && now - lastTap.time < 330;
-  lastTap = { id: entry.id, time: now };
+  const isDoubleTap = lastTap.key === key && now - lastTap.time < 330;
+  lastTap = { key, time: now };
 
   if (isDoubleTap) {
     clearTimeout(tapTimer);
     tapTimer = null;
-    choose(entry);
+    choose(round, index, entry);
     return;
   }
 
@@ -70,53 +81,53 @@ function handleTap(entry) {
   tapTimer = setTimeout(() => openViewer(entry), 330);
 }
 
-function renderMatch() {
-  winner.hidden = true;
-  match.hidden = false;
-  roundName.textContent = labelForRound(round.length);
-  matchCount.textContent = `Match ${matchIndex / 2 + 1} of ${round.length / 2}`;
-  match.replaceChildren();
+function makeSlot(round, entry, index, left, chosen) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `slot${entry ? '' : ' empty'}${chosen ? ' chosen' : ''}`;
+  button.style.left = `${left}px`;
+  button.style.top = `${positions[round][index]}px`;
 
-  round.slice(matchIndex, matchIndex + 2).forEach((entry) => {
-    const button = document.createElement('button');
-    button.className = 'entry';
-    button.type = 'button';
-    button.setAttribute('aria-label', `${entry.alt}. Tap to enlarge; double-tap to choose.`);
-    const image = document.createElement('img');
-    image.src = entry.src;
-    image.alt = entry.alt;
-    image.draggable = false;
-    button.append(image);
-    button.addEventListener('click', () => handleTap(entry));
-    match.append(button);
+  if (!entry) {
+    button.disabled = true;
+    button.setAttribute('aria-label', 'Waiting for winner');
+    return button;
+  }
+
+  button.setAttribute('aria-label', `${entry.alt}. Click to enlarge; double-click to advance.`);
+  const image = document.createElement('img');
+  image.src = entry.src;
+  image.alt = entry.alt;
+  image.draggable = false;
+  button.append(image);
+  button.addEventListener('click', () => handleTap(round, index, entry));
+  return button;
+}
+
+function renderRound(container, round, items, left, chosenIds = []) {
+  container.replaceChildren();
+  items.forEach((entry, index) => {
+    container.append(makeSlot(round, entry, index, left, entry && chosenIds.includes(entry.id)));
   });
 }
 
-function showWinner(entry) {
-  match.hidden = true;
-  winner.hidden = false;
-  roundName.textContent = 'Tournament complete';
-  matchCount.textContent = '1 champion';
-  winnerImage.src = entry.src;
-  winnerImage.alt = `${entry.alt}, tournament winner`;
+function renderBracket() {
+  renderRound(round8, 'round8', entries, 0, quarterfinalWinners.filter(Boolean).map(entry => entry.id));
+  renderRound(semis, 'semis', quarterfinalWinners, 97, semifinalWinners.filter(Boolean).map(entry => entry.id));
+  renderRound(finals, 'finals', semifinalWinners, 194, championEntry ? [championEntry.id] : []);
+  renderRound(champion, 'champion', [championEntry], 291, championEntry ? [championEntry.id] : []);
 }
 
-function resetTournament() {
-  round = entries.slice();
-  nextRound = [];
-  matchIndex = 0;
-  lastTap = { id: null, time: 0 };
-  if (viewer.open) viewer.close();
-  renderMatch();
+function resetBracket() {
+  quarterfinalWinners = [null, null, null, null];
+  semifinalWinners = [null, null];
+  championEntry = null;
+  lastTap = { key: '', time: 0 };
+  status.textContent = 'Choose one photo from each connected pair.';
+  renderBracket();
 }
 
-viewerImage.addEventListener('click', () => {
-  if (viewedEntry) handleTap(viewedEntry);
-});
 closeViewer.addEventListener('click', () => viewer.close());
-viewer.addEventListener('click', (event) => {
-  if (event.target === viewer) viewer.close();
-});
-restart.addEventListener('click', resetTournament);
+restart.addEventListener('click', resetBracket);
 
-renderMatch();
+renderBracket();
