@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>Guac Tournament</title>
+  <link rel="icon" href="images/entry-1.jpg">
+  <link rel="stylesheet" href="styles.css?v=20261213">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <p class="eyebrow">8 photos · 1 winner</p>
+      <h1>Guac Tournament</h1>
+      <p class="instructions">Tap to view full screen. Double-tap your favorite to move it on.</p>
+    </header>
+
+    <section class="status" aria-live="polite">
+      <strong id="roundName">Round of 8</strong>
+      <span id="matchCount">Match 1 of 4</span>
+    </section>
+
+    <section id="match" class="match" aria-label="Current matchup"></section>
+
+    <section id="winner" class="winner" hidden>
+      <p class="eyebrow">Champion</p>
+      <h2>Winner!</h2>
+      <img id="winnerImage" alt="Tournament winner">
+    </section>
+
+    <button id="restart" class="restart" type="button">Restart tournament</button>
+  </main>
+
+  <dialog id="viewer" class="viewer">
+    <button id="closeViewer" class="close" type="button" aria-label="Close full-screen photo">×</button>
+    <img id="viewerImage" alt="Full-screen tournament entry">
+    <p>Double-tap to choose</p>
+  </dialog>
+
+  <script src="app.js?v=20261213"></script>
+</body>
+</html>
