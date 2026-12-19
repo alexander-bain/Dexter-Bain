@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10130f">
+  <title>Free Video Maker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <p class="kicker">Runs on your device · $0</p>
+      <h1>Free Video Maker</h1>
+      <p>Describe a scene. Your browser turns it into a short animated video.</p>
+    </header>
+
+    <form id="generatorForm" class="controls">
+      <label for="prompt">What should happen?</label>
+      <textarea id="prompt" rows="3" maxlength="220" required placeholder="A glowing spaceship flies through a purple galaxy"></textarea>
+
+      <div class="options">
+        <label>Length
+          <select id="duration">
+            <option value="4">4 seconds</option>
+            <option value="6" selected>6 seconds</option>
+            <option value="8">8 seconds</option>
+          </select>
+        </label>
+        <label>Shape
+          <select id="ratio">
+            <option value="landscape" selected>Wide</option>
+            <option value="square">Square</option>
+            <option value="portrait">Tall</option>
+          </select>
+        </label>
+      </div>
+
+      <button id="generateButton" type="submit">Make video</button>
+    </form>
+
+    <section class="output" aria-live="polite">
+      <div class="screen">
+        <canvas id="canvas" width="640" height="360" aria-label="Generated video preview"></canvas>
+        <video id="video" controls playsinline hidden></video>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+      <p id="status">Ready.</p>
+      <a id="download" class="download" hidden>Download video</a>
+    </section>
+  </main>
+
+  <script src="generator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
