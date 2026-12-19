@@ -118,6 +118,41 @@ textarea::placeholder{color:var(--quiet)}
 @keyframes write{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg)}}
 #message{position:fixed;bottom:calc(var(--foot) + 1.1rem);z-index:3;right:2rem;max-width:min(25rem,90vw);padding:.85rem 1.2rem;border-radius:.8rem;background:var(--btn);color:var(--onbtn);font-size:.95rem}
 #message:empty{display:none}
+#restartBook{width:100%;margin-top:.45rem;color:var(--focus)}
+#restartBook svg{width:1.1rem;height:1.1rem}
+html:has(#restartDialog[open]){overflow:hidden}
+#restartDialog{width:min(33rem,calc(100% - 2rem));overscroll-behavior:contain}
+#restartDialog[data-stage=letter]{width:min(42rem,calc(100% - 2rem))}
+.restart-panel{display:flex;flex-direction:column;text-align:center;max-height:87dvh;padding:clamp(1rem,4vw,2.2rem)}
+.restart-seal{display:flex;align-items:center;justify-content:center;gap:.85rem;color:var(--accent);margin:.35rem 0 .95rem}
+.restart-seal:before,.restart-seal:after{content:"";height:1px;width:3.4rem;background:var(--rule)}
+.restart-seal svg{width:2.55rem;height:auto}
+#restartLabel{font-size:.72rem;letter-spacing:.17em}
+#restartTitle{font-size:clamp(1.75rem,5vw,2.24rem);margin:.45rem 0 .85rem;line-height:1.08;outline:none}
+#restartText{max-width:36ch;margin-inline:auto;text-wrap:pretty}
+#restartLetter{min-height:6rem;overflow:auto;overscroll-behavior:contain;text-align:left;border-block:1px solid var(--rule);padding:1rem clamp(.35rem,2vw,1.25rem);font:clamp(1.08rem,var(--size),1.45rem)/1.6 var(--text);scrollbar-color:var(--accent) transparent}
+#restartLetter p+p{margin-top:.8em}
+#restartLetter p:first-child,#restartLetter p:last-child{color:var(--pine);font-style:italic;font-size:1.2em}
+#restartLetter p:last-child{margin-top:.15em}
+.restart-actions{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1.45rem}
+.restart-actions button{padding-inline:.6rem}
+#restartFinal{background:#953921;color:#fffaf2}
+#restartDialog[data-stage=countdown] .restart-seal{display:none}
+#restartDialog[data-stage=countdown] #restartNotice{display:flex;flex-direction:column;justify-content:center;min-height:min(20rem,52dvh)}
+#restartNumber{display:grid;place-items:center;align-self:center;width:clamp(5rem,18dvh,8rem);aspect-ratio:1;border:1px solid var(--rule);border-radius:50%;margin:.75rem auto;background:var(--wash);color:var(--pine);font:clamp(3.7rem,13dvh,6rem)/1 var(--display);font-variant-numeric:lining-nums}
+#restartDialog[data-count="2"][data-stage=countdown] #restartNumber{background:#ffe2a1;border-color:#c88427;color:#764300}
+#restartDialog[data-count="1"][data-stage=countdown] #restartNumber{background:#9b351f;border-color:#9b351f;color:#fff8ee;box-shadow:0 0 0 .35rem #bf472526}
+#restartDialog[data-count="1"][data-stage=countdown] #restartText{color:var(--focus);font-weight:600}
+@media(max-height:520px){
+  #restartDialog .restart-seal{display:none}
+  #restartDialog .restart-panel{padding:1rem;max-height:none}
+  #restartDialog .restart-actions{margin-top:.75rem}
+  #restartDialog #restartNotice{min-height:0}
+  #restartLetter{max-height:35dvh}
+  #restartNumber{width:3.3rem;margin:.35rem auto;font-size:2.3rem}
+  #restartTitle{font-size:1.45rem;margin:.45rem .8rem}
+  #restartText{font-size:.92rem;max-width:48ch}
+}
 @media(max-width:820px){
   :root{--size:1.19rem;--foot:4.65rem}
   .running-title{display:none}

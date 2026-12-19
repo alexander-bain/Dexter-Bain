@@ -1,4 +1,5 @@
 import {opening,bonus} from "./story.js?v=3";
+import {installRestart} from "./restart.js?v=1";
 
 // Retire only this book’s old playback data. Reading progress and bookmarks stay in place.
 async function clearOldPlayback() {
@@ -24,14 +25,16 @@ function reader(opening, bonus, icons) {
   function label(n) {
     return "Chapter "+(words[n] || (n<100 ? tens[Math.floor(n/10)]+(n%10?"-"+words[n%10]:"") : n));
   }
-  const book={chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:"",opened:false,ahead:null};
-  let blocked=false, preparing=null, waiting=null, error="", toastTimer, progressTimer, restoring=false;
+  const newBook=()=>({chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:"",opened:false,ahead:null});
+  let book=newBook(), superseded=false;
+  let blocked=false, preparing=null, previousOpening=null, waiting=null, error="", toastTimer, progressTimer, restoring=false;
   function message(text) {
     $("message").textContent=text;
     clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>$("message").textContent="",3600);
   }
   function save() {
+    if (superseded) return;
     try { localStorage.setItem(bookKey, JSON.stringify(book)); }
     catch {
       if(!blocked) message("Your browser can’t save this book. Keep this tab open.");
@@ -202,6 +205,29 @@ function reader(opening, bonus, icons) {
     modal.addEventListener("click",e=>{if(e.target===modal)modal.close()});
   }
   $("chapters").onclick=showLibrary;
+  installRestart(()=>{
+    // Ignore late results for the previous story, including a requested rewrite.
+    // The writer accepts only one automatic Chapter Two request at a time.
+    if (preparing?.index===0) previousOpening=preparing.task;
+    preparing=waiting=null;
+    clearTimeout(progressTimer);
+    clearTimeout(toastTimer);
+    error=$("idea").value=$("message").textContent="";
+    $("entries").replaceChildren();
+    book={...newBook(),step:book.step,dark:book.dark,opened:true,restartId:crypto.randomUUID()};
+    save();
+    render(0);
+  });
+  // An older tab must not restore the previous story on its next save or pagehide.
+  addEventListener("storage",event=>{
+    if (event.key!==bookKey || !event.newValue) return;
+    let id;
+    try { id=JSON.parse(event.newValue).restartId; } catch { return; }
+    if (id && id!==book.restartId) {
+      superseded=true;
+      location.reload();
+    }
+  });
   $("theme").onclick=()=>{book.dark=!book.dark;appearance();save()};
   $("type").onclick=()=>$("settings").showModal();
   $("bookmark").onclick=()=>{
@@ -265,7 +291,11 @@ function reader(opening, bonus, icons) {
     const index=latest();
     const job={index};
     preparing=job;
-    job.task=requestChapter("").then(result=>{
+    const task=previousOpening
+      ? previousOpening.then(()=>preparing===job ? requestChapter("") : {})
+      : requestChapter("");
+    previousOpening=null;
+    job.task=task.then(result=>{
       if(preparing===job && index===latest() && !book.ahead && result.chapter){
         book.ahead={number:index+2,chapter:result.chapter};
         save();
