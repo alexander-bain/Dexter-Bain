@@ -63,10 +63,20 @@ export async function openMic(onHit, onLost) {
   try {
     const input = context.createMediaStreamSource(stream);
     const receiver = new AudioWorkletNode(context,"drum-attacks");
-    const chunks = [];
+    const chunks = [], batch = [];
+    // Build the WAV in roughly 1 MB pieces so finishing ten minutes doesn't
+    // require copying an entire recording out of thousands of live buffers.
+    function flush() {
+      if (!batch.length) return;
+      chunks.push(new Blob(batch));
+      batch.length = 0;
+    }
     receiver.port.onmessage = ({data}) => {
       if (typeof data === "number") onHit(data);
-      else if (data instanceof Int16Array) chunks.push(data);
+      else if (data instanceof Int16Array) {
+        batch.push(data);
+        if (batch.length>=256) flush();
+      }
     };
     input.connect(receiver);
     // The worklet leaves its output silent, so no mic signal is played back.
@@ -80,6 +90,7 @@ export async function openMic(onHit, onLost) {
         input.disconnect();
         receiver.disconnect();
         stop();
+        flush();
       }
     };
   } catch (error) {

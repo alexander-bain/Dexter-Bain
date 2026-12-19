@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f8f7f1">
   <title>Drumroom · Snare practice</title>
   <link rel="icon" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
   <script src="../personal-access.js"></script>
-  <script type="module" src="./app.js?v=2"></script>
+  <script type="module" src="./app.js?v=3"></script>
 </head>
 <body>
 <header>
@@ -56,6 +56,14 @@
           <button id="options" aria-label="Session settings" title="Session settings"><i data-icon="sliders"></i></button>
         </div>
       </div>
+      <div class="comboBar" id="comboBar" aria-label="Perfect hits in a row">
+        <svg viewBox="0 0 24 28" width="26" height="32" aria-hidden="true"><path fill="currentColor" d="M12 1h10l-8 10h8L5 27l5-12H2z"/></svg>
+        <strong id="comboCount">0×</strong>
+        <div class="comboLabel">Perfect combo
+          <div class="comboStrip" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <span class="comboPeak">Best this take <b id="takeBest">0×</b></span>
+      </div>
       <div id="sheet" aria-label="Four bars of snare drum notation"></div>
       <div class="padrow">
         <div class="pads" id="pads">
@@ -71,7 +79,17 @@
           <button id="padsMode" aria-pressed="true"><i data-icon="keyboard"></i>Keys / Tap</button>
           <button id="micMode" aria-pressed="false"><i data-icon="mic"></i>Microphone</button>
         </div>
-        <button id="start" class="primary"><i data-icon="play"></i><span>Start session</span></button>
+        <div class="startControls">
+          <label class="lengthControl">
+            <select id="minutes" aria-label="Practice length">
+              <option value="5">5 min</option><option value="6">6 min</option>
+              <option value="7">7 min</option><option value="8">8 min</option>
+              <option value="9">9 min</option><option value="10">10 min</option>
+            </select>
+          </label>
+          <div id="timeLeft" role="timer" aria-label="Practice time remaining"></div>
+          <button id="start" class="primary"><i data-icon="play"></i><span>Start session</span></button>
+        </div>
       </div>
       <div id="track"><div></div></div>
     </section>
@@ -90,6 +108,7 @@
       <div>Best streak<strong id="best"></strong></div>
       <div>Sessions<strong id="total"></strong></div>
       <div>Last 5 average<strong id="average"></strong></div>
+      <div class="comboRecord">Best combo<strong id="comboRecord">—</strong></div>
     </div>
     <section class="paper recording" aria-label="Best recording">
       <div class="recordHeading"><h2>Best recording</h2><strong id="bestScore"></strong></div>
@@ -118,12 +137,11 @@
 <dialog id="setup">
   <form method="dialog"><button class="close" aria-label="Close settings"><i data-icon="close"></i></button></form>
   <h2>Session settings</h2>
-  <label class="option">Play the sheet
-    <select id="loops"><option value="1">Once · 4 bars</option><option value="2">Twice · 8 bars</option><option value="4">4 times · 16 bars</option><option value="8">8 times · 32 bars</option></select>
-  </label>
-  <p>Start after four clicks. Press F with your left hand and J with your right, or tap the hand buttons.</p>
+  <p>Pick 5–10 minutes next to Start session. Repeat the sheet until time runs out. Listen plays it once.</p>
+  <p>Start after the four-beat count-in. Press F with your left hand and J with your right, or tap the hand buttons.</p>
   <p>For a practice pad or drum, choose Microphone. Use headphones for the click or follow the moving line in silence.</p>
   <p>Your score out of 100 uses timing, missed hits and extra hits. Only those stats go to the AI coach.</p>
+  <p>Every on-time hit builds your perfect combo. An early, late, missed or extra hit resets it. Keep the run going across repeats to beat your record.</p>
   <p>Microphone sessions record audio. Your best take stays in this browser under Progress, where you can replay, download or delete it.</p>
   <form method="dialog"><button class="primary">Done</button></form>
 </dialog>
@@ -143,6 +161,10 @@
   <h2>Session complete</h2>
   <div class="rating"><strong id="score"></strong><span>/100</span></div>
   <div id="source" role="status"></div>
+  <div id="comboResult">
+    <strong id="resultCombo"></strong>
+    <div><b id="comboTitle"></b><small id="perfectHits"></small></div>
+  </div>
   <p id="clipStatus" role="status" hidden></p>
   <button id="playBest" class="tint" hidden><i data-icon="play"></i>Play best recording</button>
   <div id="summary"></div>

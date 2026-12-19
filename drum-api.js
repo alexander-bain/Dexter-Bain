@@ -1,4 +1,4 @@
-import { timingScore } from "./drum/rhythm.js";
+import { timingScore, maxHits, maxNotes } from "./drum/rhythm.js";
 
 const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 const fields = ["level","bpm","mode","expected","landed","extra","early","late","wrongHand","meanErrorMs","precision"];
@@ -9,7 +9,7 @@ export function parseTake(body) {
     Object.keys(body).some(k => !fields.includes(k))) return null;
   const {level,bpm,mode,expected,landed,extra,early,late,wrongHand,meanErrorMs,precision} = body;
   if (!integer(level,1,5) || !integer(bpm,40,160) || !["pads","mic"].includes(mode) ||
-      !integer(expected,16,512) || !integer(landed,0,expected) || !integer(extra,0,4096) ||
+      !integer(expected,16,maxNotes) || !integer(landed,0,expected) || !integer(extra,0,maxHits-landed) ||
       landed + extra < 1 || !integer(early,0,landed) || !integer(late,0,landed-early) ||
       !integer(wrongHand,0,mode === "mic" ? 0 : landed) ||
       !(landed ? integer(meanErrorMs,0,190) : meanErrorMs === null) ||
@@ -32,7 +32,7 @@ export function registerDrumRoutes(app, {
   // Let the first count-in wake a sleeping server without making a model call.
   app.get("/api/drum/status", (_req,res) => {
     res.set("Cache-Control","private, no-store");
-    res.json({ready: Boolean(openai && hasKey()),scale:100});
+    res.json({ready: Boolean(openai && hasKey()),scale:100,maxNotes});
   });
   app.post("/api/drum/score", async (req,res) => {
     res.set("Cache-Control","private, no-store");

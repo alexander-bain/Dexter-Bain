@@ -1,13 +1,14 @@
-import { levels, generate, measure, dayId, streaks, timingScore, tipFor, assess, clamp, upgradeScores } from "./rhythm.js?v=2";
+import { levels, generate, measure, dayId, streaks, timingScore, timingTargets, comboAt,
+  tipFor, assess, clamp, upgradeScores, maxHits, sessionPlan, clockText } from "./rhythm.js?v=3";
 import { drawIcon, drawSheet, lessonExamples } from "./sheet.js";
-import { audioReady, snareAt, clickAt, silence, openMic } from "./audio.js?v=2";
-import { waveFile, chooseBest, bestRecording } from "./recordings.js";
+import { audioReady, snareAt, clickAt, silence, openMic } from "./audio.js?v=3";
+import { waveFile, chooseBest, bestRecording } from "./recordings.js?v=3";
 
 const $ = id => document.getElementById(id);
 const set = (id, text) => { $(id).textContent = text; };
 const endpoint = "https://dexter-bain.onrender.com/api/drum/score";
 const storageKey = "drumroom-v1";
-const empty = () => ({history:[], days:[], total:0, scale:100});
+const empty = () => ({history:[], days:[], total:0, scale:100, bestCombo:0});
 let data = empty();
 let mode = "pads", current, sheet, take, selected;
 let bpm = 80;
@@ -137,6 +138,7 @@ function updateProgress() {
   set("current",run);
   set("best",best);
   set("total",data.total);
+  set("comboRecord",data.bestCombo ? data.bestCombo+"×" : "—");
   const latest = data.history.slice(0,5);
   set("average",latest.length ? (latest.reduce((sum,x) => sum+x.score,0)/latest.length).toFixed(1)+"/100" : "—");
   const suggested = assess(data.history);
@@ -152,8 +154,9 @@ function updateProgress() {
     const label = document.createElement("div");
     label.textContent = levels[m.level-1].name + " · " + m.bpm + " BPM";
     const meta = document.createElement("small");
-    meta.textContent = formatDate.format(row.at) + " · " + m.landed + "/" + m.expected + " hits · " +
-      (m.mode === "mic" ? "Mic" : "Keys / tap") + " · " + (row.ai ? "AI" : requests.has(row) ? "Scoring…" : "Local");
+    meta.textContent = formatDate.format(row.at) + (row.minutes ? " · "+row.minutes+" min" : "") + " · " + m.landed + "/" + m.expected + " hits · " +
+      (m.mode === "mic" ? "Mic" : "Keys / tap") + " · " + (row.ai ? "AI" : requests.has(row) ? "Scoring…" : "Local") +
+      (row.combo == null ? "" : " · " + row.combo + "× combo");
     label.append(meta);
     const detail = document.createElement("small");
     detail.textContent = row.tip;
@@ -218,8 +221,13 @@ function updateResult(row) {
   set("nextStep","Up next · " + levels[advice.level-1].name + " at " + advice.bpm + " BPM");
   $("retry").hidden = pending || row.ai;
   const m = row.metrics;
+  const full = row.combo === m.expected && !m.extra;
+  $("comboResult").classList.toggle("celebrate",full || row.record);
+  set("resultCombo",row.combo+"×");
+  set("comboTitle",full ? "Full combo!" : row.record ? "New best combo!" : "Best combo this take");
+  set("perfectHits",row.perfect+" of "+m.expected+" perfect hits"+(full && row.record ? " · New record" : ""));
   $("summary").replaceChildren();
-  const badges = [m.landed + "/" + m.expected + " hits", m.extra + " extra"];
+  const badges = [row.minutes + " min", m.landed + "/" + m.expected + " hits", m.extra + " extra"];
   if (m.landed) badges.push(m.meanErrorMs + " ms avg. offset");
   if (m.mode === "pads" && m.landed) badges.push((m.landed-m.wrongHand) + "/" + m.landed + " correct hands");
   for (const badge of badges) {
@@ -263,7 +271,12 @@ function finish(session) {
     return;
   }
   const metrics = measure(current,session.tempo,session.loops,session.hits,mode);
-  const row = {at:Date.now(),metrics,score:timingScore(metrics),tip:tipFor(metrics),ai:false};
+  const combo = comboAt(session.targets,session.hits);
+  const record = combo.best > (data.bestCombo || 0);
+  if (record) data.bestCombo = combo.best;
+  const row = {at:Date.now(),metrics,score:timingScore(metrics),tip:tipFor(metrics),ai:false,
+    combo:combo.best,perfect:combo.perfect,record,minutes:session.length/60};
+  data.minutes = row.minutes;
   data.history.unshift(row);
   data.history.length = Math.min(data.history.length,100);
   const day = dayId(new Date(row.at));
@@ -278,14 +291,23 @@ function finish(session) {
   if (session.mic) keepRecording(row,session.mic,scored);
 }
 
+function drawCombo(current,best) {
+  set("comboCount",current+"×");
+  set("takeBest",best+"×");
+  const lit = current ? 1 + (current-1)%4 : 0;
+  $("comboBar").dataset.lit = lit;
+  $("comboBar").classList.toggle("milestone",lit===4);
+}
+
 function busy(kind) {
   const active = Boolean(kind);
   const playing = kind === "record";
   const preview = kind === "listen";
-  for (const id of ["shuffle","learn","level","slower","faster","bpm","options","micMode","padsMode","click","progressTab","streak","viewProgress"]) {
+  for (const id of ["shuffle","learn","level","slower","faster","bpm","options","micMode","padsMode","click","minutes","progressTab","streak","viewProgress"]) {
     $(id).disabled = active;
   }
   $("player").classList.toggle("playing",playing);
+  if (playing) drawCombo(0,0);
   $("start").disabled = preview;
   $("listen").disabled = playing;
   $("start").querySelector("span").textContent = playing ? "Cancel session" : "Start session";
@@ -299,6 +321,7 @@ function stop(message="") {
     cancelAnimationFrame(take.frame);
     clearInterval(take.schedule);
     take.mic?.release();
+    take.screen?.release().catch(() => {});
     take = null;
   }
   silence();
@@ -308,13 +331,14 @@ function stop(message="") {
   set("micHint","Practice pad · Best take saved here");
   $("track").firstElementChild.style.width = "0";
   set("meter","");
+  set("timeLeft","");
   set("message",message);
 }
 
 function hit(session,time,hand) {
   if (!session || take!==session || !session.start || session.kind!=="record") return;
   const elapsed = time-session.start;
-  if (elapsed < -.15 || elapsed > session.length || session.hits.length>=4096) return;
+  if (elapsed < -.15 || elapsed > session.length || session.hits.length>=maxHits) return;
   session.hits.push({time:elapsed*1000,hand});
   const beat = elapsed/session.seconds;
   const local = beat - Math.max(0,Math.floor(beat/16))*16;
@@ -341,9 +365,11 @@ async function pad(hand) {
 
 async function begin(kind,tempo=bpm) {
   if (take) { stop(); return; }
-  const session = {kind,tempo,hits:[],loops:kind==="listen" ? 1 : Number($("loops").value)};
-  take = session;
   const recording = kind==="record";
+  const {beats,loops,duration} = sessionPlan(tempo,$("minutes").value,!recording);
+  const session = {kind,tempo,hits:[],loops,length:duration};
+  take = session;
+  if (recording) set("timeLeft",clockText(duration));
   busy(kind);
   sheet.clear();
   set("message","");
@@ -363,12 +389,18 @@ async function begin(kind,tempo=bpm) {
       lastWarmup = Date.now();
       fetch(endpoint.replace(/score$/, "status"),{credentials:"omit"}).catch(() => {});
     }
+    if (recording && globalThis.navigator?.wakeLock) {
+      navigator.wakeLock.request("screen").then(lock => {
+        if (take===session) session.screen = lock;
+        else return lock.release();
+      }).catch(() => {});
+    }
     const seconds = session.seconds = 60/tempo;
-    const beats = session.loops*16;
-    session.length = beats*seconds;
+    if (recording) session.targets = timingTargets(current,tempo,session.loops);
     const start = session.start = audio.currentTime + .12 + (recording ? 4*seconds : 0);
     session.mic?.capture(start-.15,start+session.length);
     let beat = recording ? -4 : 0, note = 0, lastLoop = 0, previousLabel;
+    let shownHits = -1, nextDeadline = Infinity, lastSecond = duration;
     // Schedule sound against the audio clock. Animation frames only move the cursor.
     function schedule() {
       const ahead = audio.currentTime+.13;
@@ -386,13 +418,22 @@ async function begin(kind,tempo=bpm) {
     function tick() {
       if (take!==session) return;
       const elapsed = audio.currentTime-start;
+      // Allow audio-thread messages to arrive before displaying a missed hit.
+      // The actual hit window uses the audio timestamp and never changes.
+      const through = elapsed*1000 - (session.mic ? 65 : 0);
+      if (recording && (shownHits !== session.hits.length || through > nextDeadline)) {
+        const combo = comboAt(session.targets,session.hits,through);
+        drawCombo(combo.current,combo.best);
+        shownHits = session.hits.length;
+        nextDeadline = combo.deadline;
+      }
       if (session.mic && !session.indicated && elapsed>=-.15) {
         session.indicated = true;
         $("player").classList.add("capturing");
         set("micHint","Recording practice pad");
       }
       const position = elapsed/seconds;
-      if (position>=beats) {
+      if (elapsed>=duration) {
         if (recording) finish(session);
         else stop();
         return;
@@ -406,7 +447,12 @@ async function begin(kind,tempo=bpm) {
         const local = position-loop*16;
         const index = current.notes.findLastIndex(n => n.beat<=local);
         sheet.move(index);
-        label = (recording ? "Play" : "Listen") + " · Bar " + (1+Math.floor(position/4)) + " / " + (beats/4)
+        const left = Math.ceil(duration-elapsed);
+        if (recording && left!==lastSecond) {
+          set("timeLeft",clockText(left));
+          lastSecond = left;
+        }
+        label = (recording ? "Play" : "Listen") + " · Bar " + (1+Math.floor(local/4)) + " / 4"
           + " · Beat " + (1+Math.floor(position)%4);
         $("track").firstElementChild.style.width = (100*position/beats)+"%";
       }
@@ -489,6 +535,7 @@ window.addEventListener("pagehide",() => { if (take) stop(); });
 window.addEventListener("resize",() => { if (!$("practice").hidden) sheet=drawSheet($("sheet"),current); });
 window.addEventListener("storage",event => { if (event.key===storageKey) { readHistory(); updateProgress(); } });
 readHistory();
+if (Number.isInteger(data.minutes) && data.minutes>=5 && data.minutes<=10) $("minutes").value = data.minutes;
 const initial = assess(data.history);
 make(initial.level,initial.bpm);
 updateProgress();

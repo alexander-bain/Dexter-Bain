@@ -47,6 +47,24 @@ main.wrap{padding:32px 0 50px}
 .paper{position:relative;overflow:hidden;margin-top:24px}
 .tools,.padrow,.transport{padding:0 var(--pad);gap:18px}
 .tools{padding-top:24px}
+.comboBar,.playing .tools{display:none}
+.playing .comboBar{display:flex;align-items:center;gap:12px;margin:18px var(--pad) 0;padding:10px 19px;border-radius:14px;background:#113e35;color:#fff9e9;font-variant-numeric:tabular-nums}
+.comboBar svg,.comboBar strong{color:#ffcf70}
+.comboBar strong{font:bold 35px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em}
+.comboLabel{font-size:14px;font-weight:700;line-height:1.25}
+.comboStrip{display:flex;gap:4px;margin-top:6px}
+.comboStrip span{height:5px;flex:1;border-radius:2px;background:#ffffff36}
+.comboBar[data-lit="1"] .comboStrip span:first-child,
+.comboBar[data-lit="2"] .comboStrip span:nth-child(-n+2),
+.comboBar[data-lit="3"] .comboStrip span:nth-child(-n+3),
+.comboBar[data-lit="4"] .comboStrip span{background:#ffcf70}
+.comboPeak{margin-left:auto;text-align:right;color:#c3e7d1;font-weight:600;font-size:14px}
+.comboPeak b{color:white;font-size:20px;margin-left:7px}
+.milestone strong{color:#a6f3c5}
+@media(prefers-reduced-motion:no-preference){
+  .milestone strong{animation:pop .22s ease-out}
+  @keyframes pop{50%{transform:scale(1.12)}}
+}
 .tint,.outline,#options,.tempo{border-radius:11px;height:40px}
 .tint,.outline{padding:0 16px}
 .tint{background:var(--mint);color:var(--green)}
@@ -77,6 +95,10 @@ main.wrap{padding:32px 0 50px}
 .click input:checked{background:#267955}
 .click input:checked:before{transform:translateX(15px)}
 .transport{justify-content:space-between;border-top:1px solid var(--line);padding:20px var(--pad) 23px;background:#fbfbf6}
+.startControls{display:flex;align-items:center;gap:12px}
+.lengthControl select{display:block;border-radius:12px;border:1px solid #d7ddd4;padding:0 12px;height:50px;background:white;font-size:16px;font-weight:650}
+#timeLeft,.playing .lengthControl{display:none}
+.playing #timeLeft{display:block;padding-right:8px;color:var(--green);font-size:25px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .modes{background:#eaece5;padding:4px;border-radius:14px;gap:3px}
 .modes button{height:40px;border-radius:10px;padding:0 17px;color:#57655d;font-size:14px}
 .modes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #203a2226;color:var(--green)}
@@ -103,9 +125,15 @@ main.wrap{padding:32px 0 50px}
 .progressHead,.option,.historyRow{justify-content:space-between}
 .progressHead{margin:14px 0 26px}
 .progressHead h1{font-size:42px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.stats>div{padding:24px;font-weight:600;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.stats>div{padding:clamp(14px,1.5vw,22px);font-weight:600;color:var(--muted)}
 .stats strong{display:block;font-size:36px;line-height:1.1;color:var(--ink);margin-top:10px;letter-spacing:-.05em}
+.stats .comboRecord{background:#ffebbb;color:#63451c}
+#average{font-size:clamp(22px,2.6vw,34px);line-height:1.2}
+#comboResult{display:flex;align-items:center;gap:15px;background:var(--mint);color:var(--green);margin-bottom:16px;border-radius:14px;padding:12px 16px}
+#comboResult.celebrate{color:#533717;background:#ffebbb}
+#resultCombo{font-size:31px;letter-spacing:-.04em}
+#comboResult small{display:block}
 .coach,.history{padding:var(--pad);margin-top:24px}
 .recording{padding:var(--pad)}
 .recordHeading,.clipActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -153,6 +181,9 @@ dialog select{background:white;padding:10px;border:1px solid var(--line);border-
  nav button:hover,.account a:hover,#streak:hover,#viewProgress:hover{color:#b34019}
 }
 @media(max-width:930px){
+ .stats>div{font-size:14px;padding:15px}
+ .modes button{padding:0 10px}
+ #start{min-width:176px;padding:0 17px}
  :root{--pad:24px}
  .intro{padding:28px;width:65%}
  .poster{width:46%;object-fit:contain}
@@ -167,6 +198,18 @@ dialog select{background:white;padding:10px;border:1px solid var(--line);border-
  #meter{order:3;width:100%}
 }
 @media(max-width:740px){
+ .playing .comboBar{margin-top:14px;gap:9px;padding:10px 12px}
+ .comboBar svg{width:20px}
+ .comboBar strong{font-size:28px}
+ .comboLabel{font-size:12px}
+ .comboPeak{font-size:11px;line-height:1.15}
+ .comboPeak b{font-size:18px;display:block}
+ .startControls{gap:9px}
+ .lengthControl select{height:48px;padding:0 7px}
+ .playing #timeLeft{font-size:23px}
+ .stats .comboRecord{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .comboRecord strong{margin:0}
+ #average{font-size:clamp(21px,5.5vw,30px)}
  :root{--pad:17px}
  .bar{height:auto;flex-wrap:wrap;padding-top:14px}
  .brand{font-size:24px;gap:8px}.brand img{width:34px;height:34px}
@@ -204,7 +247,7 @@ dialog select{background:white;padding:10px;border:1px solid var(--line);border-
  .click i{display:none}
  .transport{display:grid;grid-template-columns:1fr;gap:12px;padding:14px var(--pad) 17px}
  .modes button{flex:1;padding:0 5px;height:36px}
- #start{width:100%;height:48px}
+ #start{flex:1;min-width:0;height:48px;padding:0 8px;font-size:16px}
  #micHint{max-width:58%}
  #player.playing .pads{width:100%;gap:10px}
  #player.playing .pad{flex:1;padding:16px 0;font-size:15px}
@@ -232,6 +275,11 @@ dialog select{background:white;padding:10px;border:1px solid var(--line);border-
  .poster{object-fit:cover;width:43%;right:-3%;object-position:52% center}
 }
 @media(max-width:380px){
+ .comboBar svg,#start i{display:none}
+ .playing .comboBar{gap:6px;padding-inline:8px}
+ .comboBar strong{font-size:24px}
+ .comboLabel{font-size:11px}
+ .comboPeak{font-size:10px}
  .actions i,.account a{display:none}
  .actions button{font-size:11px;padding-inline:3px}
  .padrow{justify-content:center}

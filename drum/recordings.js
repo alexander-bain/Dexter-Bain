@@ -1,6 +1,6 @@
 // Mono 16-bit WAV. The samples never enter the score request or session JSON.
 export function waveFile({chunks,sampleRate}) {
-  const size = chunks.reduce((sum,part) => sum + part.byteLength,0);
+  const size = chunks.reduce((sum,part) => sum + (part.byteLength ?? part.size),0);
   if (!size) return null;
   const buffer = new ArrayBuffer(44);
   const header = new DataView(buffer);
@@ -25,7 +25,7 @@ export function chooseBest(best, row, blob, provisional = false) {
   if (row.metrics.mode !== "mic" || !Number.isInteger(row.score) || row.score<1 || row.score>100) return best;
   if (best?.at === row.at) {
     // Scoring can finish after a provisional save or after a retry.
-    return provisional || best.ai ? best : {...best,score:row.score,ai:row.ai};
+    return provisional || best.ai || !row.ai ? best : {...best,score:row.score,ai:row.ai};
   }
   if (!blob?.size) return best;
   if (best) {

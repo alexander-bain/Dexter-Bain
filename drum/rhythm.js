@@ -53,39 +53,91 @@ export function streaks(days, today = dayId()) {
   return { current: last >= today - 1 ? run : 0, best };
 }
 
-// Hits and targets share one audio clock. Match the closest pairs first,
-// so an extra stroke cannot steal a later note or earn double credit.
-export function measure(exercise, bpm, loops, hits, mode) {
+export const maxHits = 12000;
+export const maxNotes = 10 * 160 * 4;
+export function sessionPlan(bpm, choice, preview=false) {
+  const minutes = clamp(Math.round(Number(choice)) || 5,5,10);
+  // A fractional last sheet keeps the timer exact at every tempo.
+  const beats = preview ? 16 : bpm*minutes;
+  return { beats, loops:beats/16, duration:preview ? 16*60/bpm : minutes*60 };
+}
+
+export function clockText(seconds) {
+  const left = Math.max(0,Math.ceil(seconds));
+  return Math.floor(left/60) + ":" + String(left%60).padStart(2,"0");
+}
+
+// Live combos and final ratings use the same clock and timing windows.
+export function timingTargets(exercise, bpm, loops) {
   const beatMs = 60000 / bpm;
-  const targets = Array.from({length: loops}, (_, loop) => exercise.notes.map(note => ({
-    ...note, time: (loop * 16 + note.beat) * beatMs
-  }))).flat();
-  const candidates = [];
+  const targets = [];
+  for (let loop=0;loop<loops;loop++) {
+    for (const note of exercise.notes) {
+      const beat = loop*16 + note.beat;
+      if (beat >= loops*16) break;
+      targets.push({...note, time:beat*beatMs});
+    }
+  }
   targets.forEach((note, i) => {
     const gap = Math.min(note.time - (targets[i-1]?.time ?? -beatMs),
       (targets[i+1]?.time ?? loops*16*beatMs) - note.time);
-    const window = Math.min(190, gap * .48);
-    hits.forEach(({time}, j) => {
-      const distance = Math.abs(time - note.time);
-      if (distance <= window) candidates.push({ i, j, distance, window });
-    });
+    note.window = Math.min(190, gap * .48);
+    note.tolerance = Math.min(55, note.window * .56);
   });
-  const used = new Set();
-  const matched = new Set();
+  return targets;
+}
+
+// Count each target once. Timing alone determines a perfect hit, so a
+// physical practice pad and keys have identical combo rules. Replaying the
+// timestamps also handles mic messages delivered after an animation frame.
+export function comboAt(targets, hits, elapsed = Infinity) {
+  let next = 0, current = 0, best = 0, perfect = 0;
+  function expire(time) {
+    while (next < targets.length && time > targets[next].time + targets[next].tolerance) {
+      current = 0;
+      next++;
+    }
+  }
+  for (const hit of hits) {
+    expire(hit.time);
+    const note = targets[next];
+    if (note && hit.time >= note.time - note.tolerance) {
+      current++;
+      perfect++;
+      best = Math.max(best,current);
+      next++;
+    } else {
+      current = 0;
+    }
+  }
+  expire(elapsed);
+  const deadline = next < targets.length ? targets[next].time + targets[next].tolerance : Infinity;
+  return {current,best,perfect,deadline};
+}
+
+// Windows span less than half the gap on either side, so they never
+// overlap. Walk through the hits once, picking the nearest in each window.
+export function measure(exercise, bpm, loops, hits, mode) {
+  const targets = timingTargets(exercise, bpm, loops);
+  const ordered = [...hits].sort((a,b) => a.time - b.time);
+  let j = 0, landed = 0;
   let early = 0, late = 0, wrongHand = 0, precision = 0, totalOffset = 0;
-  for (const { i, j, distance, window } of candidates.sort((a,b) => a.distance-b.distance)) {
-    if (matched.has(i) || used.has(j)) continue;
-    matched.add(i);
-    used.add(j);
-    const delta = hits[j].time - targets[i].time;
-    const tolerance = Math.min(55, window * .56);
+  for (const {time,window,tolerance,hand} of targets) {
+    let closest, distance = Infinity;
+    while (j < ordered.length && ordered[j].time <= time+window) {
+      const hit = ordered[j++];
+      const offset = Math.abs(hit.time-time);
+      if (offset <= window && offset < distance) { closest = hit; distance = offset; }
+    }
+    if (!closest) continue;
+    landed++;
+    const delta = closest.time-time;
     if (delta < -tolerance) early++;
     if (delta > tolerance) late++;
-    if (mode === "pads" && hits[j].hand !== targets[i].hand) wrongHand++;
+    if (mode === "pads" && closest.hand !== hand) wrongHand++;
     totalOffset += distance;
     precision += 1 - Math.max(0, distance - tolerance * .6) / (window - tolerance * .6);
   }
-  const landed = matched.size;
   const expected = targets.length;
   const extra = hits.length - landed;
   return {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assess, dayId, generate, levels, measure, streaks, timingScore, upgradeScores } from "../drum/rhythm.js";
+import { assess, dayId, generate, levels, measure, streaks, timingScore, upgradeScores,
+  sessionPlan, clockText, timingTargets, comboAt, maxNotes } from "../drum/rhythm.js";
 import { Capture, Detector } from "../drum/onsets.js";
 import { chooseBest, waveFile } from "../drum/recordings.js";
 import { registerDrumRoutes, parseTake } from "../drum-api.js";
@@ -106,7 +107,7 @@ function mockRoute(reply={score:100,tip:"Keep the same even pulse."},key=true) {
   registerDrumRoutes({
     get(path,fn){
       assert.equal(path,"/api/drum/status");
-      fn({}, {set(){},json(payload){assert.deepEqual(payload,{ready:key,scale:100});}});
+      fn({}, {set(){},json(payload){assert.deepEqual(payload,{ready:key,scale:100,maxNotes:6400});}});
     },
     post(path,fn){assert.equal(path,"/api/drum/score");handler=fn;}
   },{openai,hasKey:()=>key});
@@ -222,4 +223,74 @@ test("retain one best microphone take, protect ties, handle a delayed rating", (
   assert.equal(provisional.blob,second);
   assert.equal(chooseBest(provisional,row(3,96),null).score,96);
   assert.equal(chooseBest(null,row(3,96),null),null);
+});
+
+test("practice runs 5 to 10 minutes, including partial sheets and unusual tempos", () => {
+  assert.deepEqual(sessionPlan(80),{duration:300,beats:400,loops:25});
+  assert.deepEqual(sessionPlan(80,10,true),{duration:12,beats:16,loops:1});
+  assert.equal(sessionPlan(90,1).duration,300);
+  assert.equal(sessionPlan(90,12).duration,600);
+  for (const minutes of [5,6,7,8,9,10]) for (const tempo of [40,73,80,119,160]) {
+    const {beats,loops,duration}=sessionPlan(tempo,minutes);
+    const timeline=timingTargets(steady,tempo,loops);
+    assert.equal(timeline.length,minutes*tempo);
+    assert.equal(beats,minutes*tempo);
+    assert.equal(duration,minutes*60);
+    assert.ok(timeline.at(-1).time<duration*1000);
+    assert.ok(Math.abs(timeline.at(-1).time+60000/tempo-duration*1000)<1e-6);
+  }
+  assert.equal(clockText(600),"10:00");
+  assert.equal(clockText(59.9),"1:00");
+  assert.equal(clockText(.01),"0:01");
+  assert.equal(clockText(-1),"0:00");
+});
+
+test("live combo uses the same early and late cutoffs as scoring",() => {
+  const targets=timingTargets(steady,80,1);
+  const hits=[{time:-55},{time:805},{time:1500}];
+  const live=comboAt(targets,hits,1510);
+  assert.equal(live.current,3);
+  assert.equal(live.best,3);
+  assert.equal(live.deadline,2305);
+  assert.equal(comboAt(targets,hits,2305).current,3);
+  assert.equal(comboAt(targets,hits,2306).current,0);
+  assert.equal(comboAt(targets,[...hits,{time:2250}],2350).current,4);
+  for(const offset of [-56,56]) {
+    const run=comboAt(targets,[...hits,{time:2250+offset},{time:3000}],3010);
+    assert.deepEqual([run.current,run.best,run.perfect],[1,3,4]);
+  }
+});
+
+test("missed, duplicate and extra strokes break runs without double counting", () => {
+  const targets=timingTargets(steady,80,1);
+  const first=taps().slice(0,5);
+  const rest=taps().slice(5);
+  for(const extra of [{time:3000},{time:3250},{time:3690}]) {
+    const run=comboAt(targets,[...first,extra,...rest]);
+    assert.deepEqual([run.best,run.current,run.perfect],[11,11,16]);
+  }
+  const missed=comboAt(targets,[...first,...rest.slice(1)]);
+  assert.deepEqual([missed.best,missed.current,missed.perfect],[10,10,15]);
+  const trailing=comboAt(targets,[...taps(),{time:11800}]);
+  assert.equal(trailing.current,0);
+  assert.equal(trailing.best,16);
+  assert.equal(comboAt(targets,[]).best,0);
+});
+
+test("combo continues through repeats and scales to a full ten minutes at 160 BPM",async () => {
+  const dense={level:4,notes:Array.from({length:64},(_,i)=>({beat:i/4,hand:i%2?"L":"R"}))};
+  const {loops}=sessionPlan(160,10);
+  const timeline=timingTargets(dense,160,loops);
+  const hits=timeline.map(({time,hand})=>({time,hand}));
+  assert.equal(timeline.length,maxNotes);
+  assert.equal(timeline.length,6400);
+  assert.equal(comboAt(timeline,hits).best,6400);
+  assert.equal(comboAt(timeline,hits.slice(0,65),6000).current,65);
+  assert.ok(timeline[1].tolerance<55);
+  const metrics=measure(dense,160,loops,hits,"mic");
+  assert.equal(metrics.landed,6400);
+  assert.equal(timingScore(metrics),100);
+  assert.equal((await mockRoute().send(metrics)).code,200);
+  assert.equal(parseTake({...metrics,expected:6401}),null);
+  assert.equal(parseTake({...metrics,combo:6400}),null);
 });
