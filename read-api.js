@@ -1,3 +1,4 @@
+import {audioTicket, registerAudio} from "./read-audio-api.js";
 import {opening} from "./read/story.js";
 
 const rules = `You write one new chapter of The Queen’s Second Serve, a warm, witty royal tennis mystery suitable for family reading. Nell’s tennis partner is the Queen of England. Keep this fictional royal family in England, with Rosemere Palace on the Thames near Windsor. Use “the Queen” naturally once her title is established. The narrator is observant seventeen-year-old Eleanor “Nell” Bennett, daughter of the palace librarian. Use her first-person past tense British voice, playful understatement and concrete details. Preserve the preceding events, timeline, voices, unresolved clues and knowledge of each character. Begin precisely where the last scene ended and pay off its immediate question. Give Nell consequential choices. Rotate the palace, library and tennis court naturally, making sport and books useful to the mystery. Write a complete 1,800–2,100 word chapter in four connected scenes. Aim for 475 words per scene. Develop the characters through dialogue and consequential choices, play out the action in real time, and give clues and emotional discoveries room to land. Give each scene a distinct purpose. Vary paragraph length for reading on a phone. Avoid padding, repeated thoughts and summaries of things the reader has just seen. No scene headings, word counts or outlines. Use curly quotes and blank lines between paragraphs. An occasional *italic* or *** on a line for a scene break is fine. Give the chapter an intriguing short title with no number. Avoid recaps, needless new doubles, repetitive cliffhangers, semicolons and lists. Advance real answers and lead naturally to the next chapter. When asked for an ending, resolve the story.
@@ -60,7 +61,10 @@ async function writeChapter(input,apiKey,request,reply){
       chapter.body=scenes.map(s=>s.trim()).join("\n\n");
       if(!chapterInput({idea:"",number:3,last:chapter})) throw new Error("Incomplete");
       const wordCount=chapter.body.split(/\s+/).filter(w=>w!=="***").length;
-      if(wordCount>=1500) return reply({title:chapter.title.trim(),body:chapter.body,memory:chapter.memory.trim()});
+      if(wordCount>=1500) {
+        const result={title:chapter.title.trim(),body:chapter.body,memory:chapter.memory.trim()};
+        return reply({...result,audioTicket:audioTicket(result,apiKey)});
+      }
       revision={wordCount,draft:chapter.body};
     }
     return reply({error:"The draft came out too short. Please try again."},502);
@@ -75,6 +79,7 @@ export function registerReadRoutes(app, {
   now = Date.now
 } = {}) {
   const origins = new Set(["https://dexterbain.com", "https://www.dexterbain.com"]);
+  registerAudio(app,{key,request,origins,now});
   const readers = new Map();
   const active = new Set();
   const hour = 60 * 60 * 1000;
@@ -82,7 +87,7 @@ export function registerReadRoutes(app, {
 
   app.get("/api/read/status", (_req, res) => {
     res.set("Cache-Control", "no-store");
-    res.json({ready: Boolean(key() && request), targetWords: 1900});
+    res.json({ready: Boolean(key() && request), targetWords: 1900, narration: Boolean(key() && request)});
   });
 
   app.post("/api/read/chapter", async (req, res) => {

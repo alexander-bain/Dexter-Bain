@@ -1,6 +1,8 @@
 import {opening,bonus} from "./story.js?v=3";
+import {createNarrator} from "./audio.js?v=1";
 
 function reader(opening, bonus, icons) {
+  const narrator=createNarrator(endpoint,opening,bonus);
   const $ = id => document.getElementById(id);
   const bookKey="rosemere.reader.v1";
   const words=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
@@ -87,6 +89,7 @@ function reader(opening, bonus, icons) {
     $("readerPage").hidden=false;
     book.active=index;
     const c=chapter(index);
+    narrator.setChapter(c,index);
     document.title=c.title+" · The Queen’s Second Serve";
     $("number").textContent=label(index+1);
     $("title").textContent=c.title;
@@ -118,6 +121,7 @@ function reader(opening, bonus, icons) {
     if(position==="start") $("title").focus({preventScroll:true});
   }
   function showFront(){
+    narrator.close();
     if($("library").open) $("library").close();
     book.opened=false;
     $("readerPage").hidden=true;
