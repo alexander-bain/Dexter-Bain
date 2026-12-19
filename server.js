@@ -15,6 +15,7 @@ import { parseGeneratedSet, publicQuestion, scoreSubmission } from "./math/quest
 import { buildControlledQuestionSet } from "./math/question-bank.js";
 import { registerWordboardRoutes } from "./wordboard-api.js";
 import { registerDrumRoutes } from "./drum-api.js";
+import { registerReadRoutes } from "./read-api.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -145,6 +146,7 @@ const openai = new OpenAI({
 });
 registerWordboardRoutes(app, { openai });
 registerDrumRoutes(app, { openai });
+registerReadRoutes(app);
 
 // Utility: clamp a number
 function clamp(num, min, max) {
