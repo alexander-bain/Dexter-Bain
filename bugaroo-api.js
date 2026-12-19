@@ -249,27 +249,43 @@ function takePlaytestSlot(req) {
   return true;
 }
 
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 async function agentRequest(apiKey, path, init = {}) {
-  const response = await fetch(`${AGENTS_API}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "OpenAI-Beta": "agents=v1",
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...init.headers,
-    },
-  });
-  if (!response.ok) {
-    let detail = `Agents API request failed (${response.status}).`;
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const body = await response.json();
-      if (body?.error?.message) detail = body.error.message;
-    } catch {
-      // Keep the safe status message.
+      const response = await fetch(`${AGENTS_API}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "OpenAI-Beta": "agents=v1",
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+          ...init.headers,
+        },
+      });
+      if (response.ok) return response;
+
+      let detail = `Agents API request failed (${response.status}).`;
+      try {
+        const body = await response.json();
+        if (body?.error?.message) detail = body.error.message;
+      } catch {
+        // Keep the safe status message.
+      }
+      const error = new Error(detail);
+      error.retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+      if (!error.retryable) throw error;
+      lastError = error;
+    } catch (error) {
+      if (init.signal?.aborted || error?.retryable === false || attempt === 2) throw error;
+      lastError = error;
     }
-    throw new Error(detail);
+    await wait(750 * (2 ** attempt));
   }
-  return response;
+  throw lastError || new Error("The Agents API request did not complete.");
 }
 
 async function* readEventStream(response) {
@@ -642,14 +658,16 @@ export function registerBugarooRoutes(app, storage = {}) {
       job.sessionId = sessionId;
       queuePlaytestJobSave(job, storage);
       streamAbort = new AbortController();
-      const eventResponse = await agentRequest(apiKey, `/agents/sessions/${session.id}/events`, {
+      let eventResponse = await agentRequest(apiKey, `/agents/sessions/${session.id}/events`, {
         headers: { Accept: "text/event-stream" },
         signal: streamAbort.signal,
       });
       const handled = new Set();
+      const seenComputerCalls = new Set();
       let outputText = "";
       let activityCount = 0;
       let completed = false;
+      let streamAttempts = 0;
       const ratingGuidance = await ratingGuidancePromise;
 
       await agentRequest(apiKey, `/agents/sessions/${session.id}/events`, {
@@ -660,7 +678,9 @@ export function registerBugarooRoutes(app, storage = {}) {
         }] }),
       });
 
-      for await (const currentEvent of readEventStream(eventResponse)) {
+      while (!completed && streamAttempts < 3) {
+        try {
+          for await (const currentEvent of readEventStream(eventResponse)) {
         const eventType = text(currentEvent.type);
         if (eventType === "agent.session.requires_action") {
           const current = await (await agentRequest(apiKey, `/agents/sessions/${session.id}`)).json();
@@ -700,6 +720,9 @@ export function registerBugarooRoutes(app, storage = {}) {
         } else if (eventType === "agent.session.turn.item.done") {
           const item = currentEvent.item || {};
           if (item.type === "computer_use_call") {
+            const itemId = text(item.id);
+            if (itemId && seenComputerCalls.has(itemId)) continue;
+            if (itemId) seenComputerCalls.add(itemId);
             activityCount += 1;
             const title = text(item.title, "Testing the website");
             const imageUrl = item.output?.type === "computer_screenshot" ? text(item.output.image_url) : "";
@@ -720,8 +743,32 @@ export function registerBugarooRoutes(app, storage = {}) {
             break;
           }
         } else if (["agent.session.turn.failed", "agent.session.turn.cancelled", "error", "agent.session.failed", "agent.session.environment.failed"].includes(eventType)) {
-          throw new Error("The hosted browser session failed.");
+          const error = new Error("The hosted browser session failed.");
+          error.sessionFailed = true;
+          throw error;
         }
+          }
+        } catch (error) {
+          if (error?.sessionFailed || streamAbort.signal.aborted) throw error;
+        }
+
+        if (completed) break;
+        streamAttempts += 1;
+        if (streamAttempts >= 3) break;
+        const previousStatus = [...job.events].reverse().find((event) => event?.type === "status");
+        emit({
+          type: "status",
+          step: previousStatus?.step || "test_journeys",
+          message: `The browser connection paused. Reconnecting automatically (${streamAttempts}/2)…`,
+        });
+        try { streamAbort.abort(); } catch { /* already closed */ }
+        await wait(1000 * streamAttempts);
+        streamAbort = new AbortController();
+        eventResponse = await agentRequest(apiKey, `/agents/sessions/${session.id}/events`, {
+          headers: { Accept: "text/event-stream" },
+          signal: streamAbort.signal,
+        });
+        outputText = "";
       }
 
       if (!completed) throw new Error("The browser stream ended before the report was complete.");
