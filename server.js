@@ -43,6 +43,32 @@ registerBugarooRoutes(app, {
     );
     return true;
   }),
+  loadAgentConnection: async (connectionId) => {
+    await minigamesWriteQueue;
+    const data = await readMinigamesData();
+    const connections = data.bugarooAgentConnections &&
+      typeof data.bugarooAgentConnections === "object" &&
+      !Array.isArray(data.bugarooAgentConnections)
+      ? data.bugarooAgentConnections
+      : {};
+    return connections[connectionId] || null;
+  },
+  saveAgentConnection: async (connection) => updateMinigamesData((data) => {
+    const connections = data.bugarooAgentConnections &&
+      typeof data.bugarooAgentConnections === "object" &&
+      !Array.isArray(data.bugarooAgentConnections)
+      ? { ...data.bugarooAgentConnections }
+      : {};
+    connections[connection.id] = connection;
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    data.bugarooAgentConnections = Object.fromEntries(
+      Object.entries(connections)
+        .filter(([, savedConnection]) => Number(savedConnection?.updatedAt) >= cutoff)
+        .sort(([, left], [, right]) => Number(left.updatedAt) - Number(right.updatedAt))
+        .slice(-200)
+    );
+    return true;
+  }),
   loadFeedbackRatings: async () => {
     await minigamesWriteQueue;
     const data = await readMinigamesData();

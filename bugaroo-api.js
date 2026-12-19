@@ -38,6 +38,7 @@ const curatedAdviceFeedback = [
 ];
 const JOB_TTL_MS = 6 * 60 * 60 * 1000;
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const AGENT_PROVIDERS = new Set(["codex", "chatgpt", "claude", "cursor", "other"]);
 let activePlaytests = 0;
 
 function cleanPlaytestJobs() {
@@ -79,6 +80,8 @@ function storedJobSnapshot(job) {
   return {
     ...publicJob(job),
     sessionId: job.sessionId || "",
+    agentConnectionId: job.agentConnectionId || "",
+    agentProvider: job.agentProvider || "",
   };
 }
 
@@ -95,10 +98,40 @@ function restoreStoredJob(value, expectedId) {
     report: value.report || null,
     error: text(value.error),
     sessionId: text(value.sessionId),
+    agentConnectionId: text(value.agentConnectionId),
+    agentProvider: text(value.agentProvider),
     createdAt: finiteNumber(value.createdAt, updatedAt),
     updatedAt,
     saveQueue: Promise.resolve(),
   };
+}
+
+function parseAgentConnection(value) {
+  if (value == null) return null;
+  if (!value || typeof value !== "object") throw new Error("Choose an AI agent again.");
+  const id = String(value.id || "").toLowerCase();
+  const provider = String(value.provider || "").toLowerCase();
+  if (!JOB_ID_PATTERN.test(id) || !AGENT_PROVIDERS.has(provider)) {
+    throw new Error("Choose an AI agent again.");
+  }
+  return { id, provider };
+}
+
+async function saveAgentConnectionState(job, storage, deliveredAt = 0) {
+  if (!job.agentConnectionId || typeof storage?.saveAgentConnection !== "function") return false;
+  try {
+    await storage.saveAgentConnection({
+      id: job.agentConnectionId,
+      provider: job.agentProvider,
+      jobId: job.id,
+      status: job.status,
+      updatedAt: Date.now(),
+      deliveredAt,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function findPlaytestJob(jobId, storage) {
@@ -534,6 +567,62 @@ Return only the requested JSON report.`;
 }
 
 export function registerBugarooRoutes(app, storage = {}) {
+  app.get("/api/bugaroo/agent-inbox/:connectionId", async (req, res) => {
+    res.set({
+      "Cache-Control": "no-store",
+      "X-Bugaroo-Agent-Inbox": "v1",
+    });
+    const connectionId = String(req.params?.connectionId || "").toLowerCase();
+    if (!JOB_ID_PATTERN.test(connectionId)) return res.status(400).send("The agent connection ID is invalid.");
+    if (typeof storage?.loadAgentConnection !== "function") {
+      return res.status(503).send("Agent delivery is not configured.");
+    }
+    let connection;
+    try {
+      connection = await storage.loadAgentConnection(connectionId);
+    } catch {
+      return res.status(503).send("The agent inbox is temporarily unavailable.");
+    }
+    if (!connection) {
+      return res.json({
+        connectionId,
+        status: "waiting",
+        message: "This agent inbox is connected. Start a Bugaroo website test to send it a report.",
+        pollAfterSeconds: 10,
+      });
+    }
+    const job = await findPlaytestJob(String(connection.jobId || "").toLowerCase(), storage);
+    if (!job) {
+      return res.json({
+        connectionId,
+        provider: text(connection.provider, "other"),
+        status: "waiting",
+        message: "The agent inbox is ready for the next Bugaroo website test.",
+        pollAfterSeconds: 10,
+      });
+    }
+    const completed = job.status === "completed" && job.report;
+    if (completed) await saveAgentConnectionState(job, storage, Date.now());
+    return res.json({
+      connectionId,
+      provider: text(connection.provider, "other"),
+      status: job.status,
+      pollAfterSeconds: job.status === "running" ? 10 : 0,
+      job: {
+        id: job.id,
+        website: job.url,
+        createdAt: job.createdAt,
+        updatedAt: job.updatedAt,
+      },
+      message: job.status === "running"
+        ? "Bugaroo is still testing. Poll this inbox again."
+        : job.status === "completed"
+          ? "The Bugaroo report is ready. Use the repair prompt to improve the tested website."
+          : job.error || "The website test stopped before a report was ready.",
+      ...(completed ? { report: job.report, repairPrompt: job.report.repairPrompt } : {}),
+    });
+  });
+
   app.get("/api/bugaroo/jobs/:jobId", async (req, res) => {
     res.set("X-Bugaroo-Advice-Model", "curated-v1");
     res.set("X-Bugaroo-Reliability", "reconnect-v1");
@@ -587,6 +676,12 @@ export function registerBugarooRoutes(app, storage = {}) {
       return res.status(400).send(safeError(error));
     }
     const clientFeedback = clientAdviceFeedback(req.body?.feedbackHistory);
+    let agentConnection;
+    try {
+      agentConnection = parseAgentConnection(req.body?.agentConnection);
+    } catch (error) {
+      return res.status(400).send(error.message || "Choose an AI agent again.");
+    }
 
     const now = Date.now();
     const job = {
@@ -597,6 +692,8 @@ export function registerBugarooRoutes(app, storage = {}) {
       report: null,
       error: "",
       sessionId: "",
+      agentConnectionId: agentConnection?.id || "",
+      agentProvider: agentConnection?.provider || "",
       createdAt: now,
       updatedAt: now,
       saveQueue: Promise.resolve(),
@@ -618,11 +715,17 @@ export function registerBugarooRoutes(app, storage = {}) {
         job.error = value.message;
       }
       queuePlaytestJobSave(job, storage);
+      if (value?.type === "result" || value?.type === "error") {
+        void saveAgentConnectionState(job, storage);
+      }
     };
 
     const acceptedEvent = { type: "job", jobId };
     emit(acceptedEvent);
-    await job.saveQueue;
+    await Promise.all([
+      job.saveQueue,
+      saveAgentConnectionState(job, storage),
+    ]);
     res.status(202);
     res.set({
       "Content-Type": "application/x-ndjson; charset=utf-8",
