@@ -89,6 +89,7 @@ button { cursor: pointer; }
 .agent-connection > div:first-child { display: flex; align-items: center; gap: 9px; color: var(--green); }
 .connection-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #31a77a; box-shadow: 0 0 0 4px rgba(49, 167, 122, .14); }
 .agent-connection p { margin: 8px 0 12px; color: #275c49; font-size: .88rem; line-height: 1.5; }
+.agent-setup-text { width: 100%; margin: 0 0 12px; padding: 12px; resize: vertical; color: var(--ink); background: white; border: 1px solid #9bcfbb; border-radius: 10px; font: .8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .agent-actions { display: flex; flex-wrap: wrap; gap: 9px; }
 .permission-check { margin: 18px 4px 0; display: grid; grid-template-columns: auto 1fr; gap: 11px; align-items: start; color: var(--muted); font-size: .88rem; line-height: 1.45; }
 .permission-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--cobalt); }

@@ -32,6 +32,7 @@ const connectAgentButton = document.querySelector("#connect-agent");
 const agentConnectionPanel = document.querySelector("#agent-connection");
 const agentConnectionTitle = document.querySelector("#agent-connection-title");
 const agentConnectionStatus = document.querySelector("#agent-connection-status");
+const agentSetupText = document.querySelector("#agent-setup-text");
 const copyAgentSetupButton = document.querySelector("#copy-agent-setup");
 const disconnectAgentButton = document.querySelector("#disconnect-agent");
 let countdownTimer = null;
@@ -158,6 +159,8 @@ function renderAgentConnection() {
   const connection = readAgentConnection();
   if (!connection) {
     agentConnectionPanel.hidden = true;
+    agentSetupText.hidden = true;
+    agentSetupText.value = "";
     connectAgentButton.textContent = "Connect agent";
     return;
   }
@@ -165,6 +168,8 @@ function renderAgentConnection() {
   agentProvider.value = connection.provider;
   agentConnectionTitle.textContent = `${name} inbox ready`;
   agentConnectionStatus.textContent = `Copy the one-time setup into ${name}. Future Bugaroo reports will appear at the same private inbox link.`;
+  agentSetupText.value = agentSetupMessage(connection);
+  agentSetupText.hidden = true;
   agentConnectionPanel.hidden = false;
   connectAgentButton.textContent = "Reconnect agent";
 }
@@ -185,10 +190,28 @@ function connectAgent() {
 async function copyAgentSetup() {
   const connection = readAgentConnection();
   if (!connection) return;
-  await navigator.clipboard.writeText(agentSetupMessage(connection));
-  copyAgentSetupButton.textContent = "Setup copied!";
-  agentConnectionStatus.textContent = `Paste it into ${AGENT_PROVIDER_NAMES[connection.provider]} once. After that, Bugaroo sends future reports to this inbox automatically.`;
-  setTimeout(() => { copyAgentSetupButton.textContent = "Copy one-time setup"; }, 2200);
+  const setup = agentSetupMessage(connection);
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(setup);
+    copied = true;
+  } catch {
+    agentSetupText.hidden = false;
+    agentSetupText.value = setup;
+    agentSetupText.focus();
+    agentSetupText.select();
+    copied = document.execCommand("copy");
+  }
+  if (copied) {
+    copyAgentSetupButton.textContent = "Setup copied!";
+    agentConnectionStatus.textContent = `Paste it into ${AGENT_PROVIDER_NAMES[connection.provider]} once. After that, Bugaroo sends future reports to this inbox automatically.`;
+    setTimeout(() => { copyAgentSetupButton.textContent = "Copy one-time setup"; }, 2200);
+  } else {
+    agentSetupText.hidden = false;
+    agentSetupText.focus();
+    agentSetupText.select();
+    agentConnectionStatus.textContent = "The setup message is selected below. Copy it, then paste it into your agent once.";
+  }
 }
 
 function disconnectAgent() {
