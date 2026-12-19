@@ -1,4 +1,4 @@
-import {opening,bonus} from "./story.js";
+import {opening,bonus} from "./story.js?v=2";
 
 function reader(opening, bonus, icons) {
   const $ = id => document.getElementById(id);
@@ -8,7 +8,7 @@ function reader(opening, bonus, icons) {
   function label(n) {
     return "Chapter "+(words[n] || (n<100 ? tens[Math.floor(n/10)]+(n%10?"-"+words[n%10]:"") : n));
   }
-  const book={chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:""};
+  const book={chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:"",opened:false};
   let blocked=false, writing=false, error="", toastTimer, progressTimer, restoring=false;
   function message(text) {
     $("message").textContent=text;
@@ -29,13 +29,19 @@ function reader(opening, bonus, icons) {
         Number.isInteger(s.active) && s.active>=0 && s.active<=s.chapters.length) {
       Object.assign(book,s);
       book.marks ||= {};
+      // Keep older chapters and their continuity notes in the same setting.
+      for(const saved of book.chapters){
+        for(const field of ["title","body","memory"]){
+          if(typeof saved[field]==="string") saved[field]=saved[field].replace(/\bAlderwick\b/g,"England");
+        }
+      }
     }
   } catch {}
   if("scrollRestoration" in history) history.scrollRestoration="manual";
   const chapter=i=>i===0?opening:book.chapters[i-1];
   const latest=()=>book.chapters.length;
   function progress() {
-    if(restoring) return;
+    if(restoring || !book.opened) return;
     const max=document.documentElement.scrollHeight-innerHeight;
     const start=document.querySelector("main").offsetTop;
     const v=Math.min(100,Math.max(0,Math.round((scrollY-start)/Math.max(1,max-start)*100)));
@@ -71,6 +77,9 @@ function reader(opening, bonus, icons) {
     $("bookmark").setAttribute("aria-label",$("bookmark").title);
   }
   function render(index,position="start"){
+    book.opened=true;
+    $("front").hidden=true;
+    $("readerPage").hidden=false;
     book.active=index;
     const c=chapter(index);
     document.title=c.title+" · The Queen’s Second Serve";
@@ -100,6 +109,39 @@ function reader(opening, bonus, icons) {
     mark();
     restore(position);
     if(position==="start") $("title").focus({preventScroll:true});
+  }
+  function showFront(){
+    if($("library").open) $("library").close();
+    book.opened=false;
+    $("readerPage").hidden=true;
+    $("front").hidden=false;
+    $("openLabel").textContent=book.active || book.position || latest() ? "Continue reading":"Open book";
+    document.title="The Queen’s Second Serve";
+    scrollTo(0,0);
+  }
+  $("openBook").onclick=()=>{
+    render(book.active,book.position);
+    $("title").focus({preventScroll:true});
+    save();
+  };
+  $("showCover").onclick=$("coverTitle").onclick=()=>{
+    showFront();
+    $("openBook").focus({preventScroll:true});
+    save();
+  };
+  if(document.fullscreenEnabled && document.documentElement.requestFullscreen){
+    $("full").hidden=false;
+    document.addEventListener("fullscreenchange",()=>{
+      const label=document.fullscreenElement?"Exit full screen":"Enter full screen";
+      $("full").setAttribute("aria-label",label);
+      $("full").title=label;
+    });
+    $("full").onclick=async()=>{
+      try {
+        if(document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch { message("Full screen isn’t available in this browser."); }
+    };
   }
   function showLibrary(){
     const entries=$("entries");
@@ -205,7 +247,9 @@ function reader(opening, bonus, icons) {
   addEventListener("scroll",progress,{passive:true});
   addEventListener("resize",()=>{appearance();progress()});
   addEventListener("pagehide",save);
-  appearance();render(book.active,book.position);
+  appearance();
+  if(book.opened)render(book.active,book.position);
+  else showFront();
 }
 
 

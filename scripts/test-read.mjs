@@ -14,6 +14,7 @@ function setup(options = {}) {
       assert.equal(init.headers.Authorization,"Bearer test-only");
       const body=JSON.parse(init.body);
       assert.equal(body.store,false);
+      assert.match(body.instructions,/Queen of England/);
       calls.push(JSON.parse(body.input));
       return {ok:true,json:async()=>({status:"completed",output:[{type:"message",content:[
         {type:"output_text",text:JSON.stringify(bonus)}
@@ -38,6 +39,8 @@ test("blank ideas continue from the published first chapter",async()=>{
   assert.deepEqual(result.data,bonus);
   assert.equal(calls[0].idea,"");
   assert.equal(calls[0].previousChapter.body,opening.body);
+  assert.match(opening.body,/^The Queen of England/);
+  assert.match(calls[0].storySoFar,/Queen of England/);
 });
 test("the next chapter receives the idea, previous text and continuity notes",async()=>{
   const {calls,chapter}=setup();

@@ -1,6 +1,6 @@
 export const opening = {
   title: "The Woman on the Balcony",
-  body: `The Queen of Alderwick had an excellent backhand and a rather flexible understanding of the word *out*.
+  body: `The Queen of England had an excellent backhand and a rather flexible understanding of the word *out*.
 
 “That was in,” she announced.
 
@@ -12,7 +12,7 @@ The Queen glanced toward the crushed hydrangeas.
 
 I tried not to laugh.
 
-Every Saturday morning for the past two years, I had played tennis with the Queen of Alderwick. My name is Eleanor Bennett, although everyone calls me Nell. I was seventeen, the daughter of the palace librarian, and possibly the only person in the kingdom who regularly told the Queen she was wrong.
+Every Saturday morning for the past two years, I had played tennis with Her Majesty. My name is Eleanor Bennett, although everyone calls me Nell. I was seventeen, the daughter of the palace librarian, and possibly the only person in England who regularly told the Queen she was wrong.
 
 We shared two great loves. Tennis and murder mysteries.
 
@@ -24,7 +24,7 @@ Which made what happened that Saturday particularly strange.
 
 ***
 
-It was a beautiful June morning. Sunlight spilled across the grass courts of Rosemere Palace. Beyond the perfectly trimmed hedges stood the palace itself, with its magnificent white columns, enormous windows and more than three hundred rooms.
+It was a beautiful June morning. Sunlight spilled across the grass courts of Rosemere Palace, a few miles up the Thames from Windsor. Beyond the perfectly trimmed hedges stood the palace itself, with its magnificent white columns, enormous windows and more than three hundred rooms.
 
 We were tied at five games apiece when the Queen suddenly stopped playing.
 
@@ -129,7 +129,7 @@ There was a message written in the Queen's unmistakable handwriting.
 *And please hurry.*
 
 *The woman on that balcony is not me.*`,
-  memory: "Saturday in June at Rosemere Palace. Nell Bennett and the Queen stopped their weekly tennis game at 5–5. A second Queen has been on the balcony. The Queen from the court left her racket behind and gave Nell The Duchess Who Disappeared, warning her never to give it to Henry. Her ivory bookmark sends Nell to the oldest shelf for the first book they read together. Henry is next to Nell at a window. He hasn’t seen the note."
+  memory: "Saturday in June at Rosemere Palace near Windsor, England. Nell Bennett and the Queen of England stopped their weekly tennis game at 5–5. A second Queen has been on the balcony. The Queen from the court left her racket behind and gave Nell The Duchess Who Disappeared, warning her never to give it to Henry. Her ivory bookmark sends Nell to the oldest shelf for the first book they read together. Henry is next to Nell at a window. He hasn’t seen the note."
 };
 
 // A hand-written continuation, available even in a saved copy without a connection.
