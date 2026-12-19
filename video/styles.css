@@ -109,6 +109,10 @@ canvas, video {
   object-fit: contain;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .progress {
   height: 7px;
   margin-top: 12px;
