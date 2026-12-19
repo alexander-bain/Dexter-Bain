@@ -1,8 +1,22 @@
 import {opening,bonus} from "./story.js?v=3";
-import {createNarrator} from "./audio.js?v=3";
+
+// Retire only this book’s old playback data. Reading progress and bookmarks stay in place.
+async function clearOldPlayback() {
+  try {
+    for (const name of Object.keys(localStorage)) {
+      if (name==="rosemere.narrator.v1" || name.startsWith("rosemere.listen.v1.")) localStorage.removeItem(name);
+    }
+  } catch {}
+  try {
+    const retired=["rosemere-fable-v1","rosemere-marin-v1","rosemere-shimmer-v1"];
+    for (const name of await caches.keys()) {
+      if (retired.includes(name)) await caches.delete(name);
+    }
+  } catch {}
+}
 
 function reader(opening, bonus, icons) {
-  const narrator=createNarrator(endpoint,opening,bonus);
+  clearOldPlayback();
   const $ = id => document.getElementById(id);
   const bookKey="rosemere.reader.v1";
   const words=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
@@ -36,6 +50,14 @@ function reader(opening, bonus, icons) {
       if(old?.title===bonus.title && old.body.length===3178 && old.body.startsWith("I shut the book on Henry’s nose.")
         && old.body.endsWith("how much of that photograph have you worked out?”")) book.chapters[0]=bonus;
       if(book.ahead?.number!==book.chapters.length+2 || !valid(book.ahead?.chapter)) book.ahead=null;
+      let migrated=false;
+      for (const chapter of [...book.chapters,book.ahead?.chapter]) {
+        if (chapter && Object.hasOwn(chapter,"audioTicket")) {
+          delete chapter.audioTicket;
+          migrated=true;
+        }
+      }
+      if (migrated) save();
       // Keep older chapters and their continuity notes in the same setting.
       for(const saved of book.chapters){
         for(const field of ["title","body","memory"]){
@@ -89,7 +111,6 @@ function reader(opening, bonus, icons) {
     $("readerPage").hidden=false;
     book.active=index;
     const c=chapter(index);
-    narrator.setChapter(c,index);
     document.title=c.title+" · The Queen’s Second Serve";
     $("number").textContent=label(index+1);
     $("title").textContent=c.title;
@@ -121,7 +142,6 @@ function reader(opening, bonus, icons) {
     if(position==="start") $("title").focus({preventScroll:true});
   }
   function showFront(){
-    narrator.close();
     if($("library").open) $("library").close();
     book.opened=false;
     $("readerPage").hidden=true;
