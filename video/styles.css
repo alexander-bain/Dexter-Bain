@@ -13,7 +13,7 @@ body {
   background: radial-gradient(circle at top, #263524, #10130f 58%);
 }
 
-button, textarea, select { font: inherit; }
+button, textarea, select, input { font: inherit; }
 
 .app {
   width: min(100%, 760px);
@@ -52,7 +52,7 @@ header p:last-child {
 
 label { font-weight: 750; }
 
-textarea, select {
+textarea, select, input {
   width: 100%;
   margin-top: 6px;
   border: 1px solid #53614e;
@@ -66,7 +66,47 @@ textarea {
   resize: vertical;
 }
 
-select { padding: 10px; }
+select, input { padding: 10px; }
+
+.field-help {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -7px;
+  color: #aab5a5;
+  font-size: 12px;
+}
+
+.field-help span:last-child {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.examples legend {
+  width: 100%;
+  margin-bottom: 6px;
+  color: #c4ccbf;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.example {
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid #53614e;
+  background: #222a20;
+  color: #f4f7ef;
+  font-size: 13px;
+}
 
 .options {
   display: grid;
@@ -92,6 +132,18 @@ button:disabled { cursor: wait; opacity: .6; }
 
 .output { margin-top: 22px; }
 
+.action-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.action-row #status {
+  margin: 0;
+  text-align: left;
+}
+
 .screen {
   display: grid;
   place-items: center;
@@ -100,6 +152,12 @@ button:disabled { cursor: wait; opacity: .6; }
   border: 1px solid #53614e;
   border-radius: 20px;
   background: #050605;
+}
+
+#emptyHint {
+  padding: 30px;
+  color: #98a293;
+  text-align: center;
 }
 
 canvas, video {
@@ -129,7 +187,7 @@ canvas, video {
   transition: width .12s linear;
 }
 
-#status {
+.result-label {
   margin: 10px 0 0;
   color: #c4ccbf;
   text-align: center;
@@ -142,4 +200,15 @@ canvas, video {
 
 @media (max-width: 520px) {
   .options { grid-template-columns: 1fr; }
+  .action-row {
+    position: sticky;
+    bottom: 8px;
+    z-index: 2;
+    grid-template-columns: 1fr;
+    padding: 8px;
+    border: 1px solid #53614e;
+    border-radius: 16px;
+    background: rgba(16, 19, 15, .96);
+  }
+  .action-row #status { text-align: center; }
 }

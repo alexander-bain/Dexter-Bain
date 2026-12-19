@@ -35,7 +35,19 @@
     else if (has(text, ['beach', 'sand'])) setting = 'beach';
     else if (has(text, ['forest', 'woods', 'jungle'])) setting = 'forest';
     else if (has(text, ['desert'])) setting = 'desert';
-    return { subject, action, setting };
+    const colors = {
+      blue: '#2878d0',
+      red: '#df3d45',
+      green: '#36a269',
+      yellow: '#f4c542',
+      orange: '#f47b20',
+      purple: '#8a5bd1',
+      pink: '#ef6f9e',
+      black: '#24262b',
+      white: '#f4f5f7',
+    };
+    const colorName = Object.keys(colors).find(name => new RegExp(`\\b${name}\\b`).test(text)) || 'red';
+    return { subject, action, setting, colorName, color: colors[colorName] };
   }
 
   function roundedRect(ctx, x, y, w, h, r) {
@@ -142,8 +154,8 @@
     ctx.fillStyle = '#e63946'; roundedRect(ctx, x - size * .3, y - size, size * .6, size * .58, size * .15); ctx.fill();
   }
 
-  function drawCar(ctx, x, y, size) {
-    ctx.fillStyle = '#ef476f'; roundedRect(ctx, x - size * .65, y - size * .55, size * 1.3, size * .46, size * .15); ctx.fill();
+  function drawCar(ctx, x, y, size, color) {
+    ctx.fillStyle = color; roundedRect(ctx, x - size * .65, y - size * .55, size * 1.3, size * .46, size * .15); ctx.fill();
     ctx.fillStyle = '#bde0fe'; roundedRect(ctx, x - size * .35, y - size * .8, size * .7, size * .35, size * .1); ctx.fill();
     ctx.fillStyle = '#222';
     for (const dx of [-.4, .4]) { ctx.beginPath(); ctx.arc(x + dx * size, y - size * .08, size * .15, 0, TAU); ctx.fill(); }
@@ -171,7 +183,50 @@
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + size * .25, y - size * .62, size * .04, 0, TAU); ctx.fill();
   }
 
-  function drawFrame(ctx, width, height, prompt, plan, progress) {
+  function fitCaption(ctx, text, maxWidth, maxLines) {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    let omitted = false;
+    for (let index = 0; index < words.length; index++) {
+      const candidate = line ? `${line} ${words[index]}` : words[index];
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+      } else if (lines.length < maxLines - 1) {
+        lines.push(line || words[index]);
+        line = line ? words[index] : '';
+      } else {
+        omitted = true;
+        break;
+      }
+    }
+    if (line && lines.length < maxLines) lines.push(line);
+    if (omitted && lines.length) {
+      let last = lines.length === maxLines ? lines.pop() : (line || lines.pop());
+      while (last && ctx.measureText(`${last}…`).width > maxWidth) {
+        last = last.replace(/\s+\S+$/, '');
+      }
+      lines.push(`${last || '…'}${last ? '…' : ''}`);
+    }
+    return lines;
+  }
+
+  function drawCaption(ctx, width, height, caption) {
+    const text = caption.trim();
+    if (!text) return;
+    const fontSize = Math.max(15, Math.round(width * .03));
+    ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+    const lines = fitCaption(ctx, text, width * .84, 2);
+    const boxHeight = Math.max(height * .12, fontSize * (lines.length + 1));
+    ctx.fillStyle = 'rgba(7,15,25,.76)';
+    roundedRect(ctx, width * .04, height * .04, width * .92, boxHeight, height * .035); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((line, index) => {
+      ctx.fillText(line, width / 2, height * .04 + boxHeight * (index + 1) / (lines.length + 1));
+    });
+  }
+
+  function drawFrame(ctx, width, height, caption, plan, progress) {
     const floor = drawBackground(ctx, width, height, plan.setting, progress);
     const phase = progress * TAU * (plan.action === 'run' ? 7 : 4);
     let x = -width * .13 + progress * width * 1.25;
@@ -184,15 +239,12 @@
     ctx.fillStyle = 'rgba(20,30,35,.2)'; ctx.beginPath(); ctx.ellipse(x, floor + size * .03, size * .55, size * .12, 0, 0, TAU); ctx.fill();
     if (plan.subject === 'basketball') drawBasketball(ctx, x, y, size, phase, plan.action);
     else if (plan.subject === 'person' || plan.subject === 'character') drawPerson(ctx, x, y, size, phase);
-    else if (plan.subject === 'car') drawCar(ctx, x, y, size);
+    else if (plan.subject === 'car') drawCar(ctx, x, y, size, plan.color);
     else if (plan.subject === 'rocket') drawRocket(ctx, x, y, size, phase);
     else if (plan.subject === 'fish') drawFish(ctx, x, y, size, phase);
     else drawAnimal(ctx, x, y, size, plan.subject, phase);
 
-    ctx.fillStyle = 'rgba(7,15,25,.72)'; roundedRect(ctx, width * .04, height * .04, width * .92, height * .12, height * .035); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.max(15, Math.round(width * .03))}px system-ui, sans-serif`;
-    ctx.fillText(prompt.trim().slice(0, 70), width / 2, height * .1, width * .84);
+    drawCaption(ctx, width, height, caption);
   }
 
   function mimeChoice() {
@@ -200,7 +252,7 @@
       .find(type => MediaRecorder.isTypeSupported(type)) || '';
   }
 
-  async function generate({ canvas, prompt, duration = 6, ratio = 'landscape', onProgress = () => {} }) {
+  async function generate({ canvas, prompt, caption = prompt, duration = 6, ratio = 'landscape', onProgress = () => {} }) {
     if (!window.MediaRecorder || !canvas.captureStream) throw new Error('This browser cannot record video. Try Chrome.');
     const [width, height] = dimensions(ratio); canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext('2d'); const plan = analyzePrompt(prompt);
@@ -212,7 +264,7 @@
     await new Promise(resolve => {
       function frame(now) {
         const progress = Math.min(1, (now - started) / 1000 / duration);
-        drawFrame(ctx, width, height, prompt, plan, progress); onProgress(progress);
+        drawFrame(ctx, width, height, caption, plan, progress); onProgress(progress);
         if (progress < 1) requestAnimationFrame(frame); else resolve();
       }
       requestAnimationFrame(frame);
@@ -222,11 +274,11 @@
     return { blob: new Blob(chunks, { type }), type, plan, width, height };
   }
 
-  function preview(canvas, prompt, ratio = 'landscape', progress = .5) {
+  function preview(canvas, prompt, ratio = 'landscape', progress = .5, caption = prompt) {
     const [width, height] = dimensions(ratio); canvas.width = width; canvas.height = height;
-    const plan = analyzePrompt(prompt); drawFrame(canvas.getContext('2d'), width, height, prompt, plan, progress);
+    const plan = analyzePrompt(prompt); drawFrame(canvas.getContext('2d'), width, height, caption, plan, progress);
     return plan;
   }
 
-  window.FreeVideoGenerator = { generate, preview, analyzePrompt };
+  window.FreeVideoGenerator = { generate, preview, analyzePrompt, fitCaption };
 })();

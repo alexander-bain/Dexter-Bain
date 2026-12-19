@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10130f">
   <title>Free Video Maker</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <main class="app">
@@ -18,7 +18,24 @@
 
     <form id="generatorForm" class="controls">
       <label for="prompt">What should happen?</label>
-      <textarea id="prompt" rows="3" maxlength="220" required placeholder="A glowing spaceship flies through a purple galaxy"></textarea>
+      <textarea id="prompt" rows="3" maxlength="220" required aria-describedby="promptHelp promptCount" placeholder="A glowing spaceship flies through a purple galaxy"></textarea>
+      <div class="field-help">
+        <span id="promptHelp">Describe the subject, action, and place.</span>
+        <span id="promptCount">0 of 220</span>
+      </div>
+
+      <fieldset class="examples">
+        <legend>Try an example</legend>
+        <button class="example" type="button" data-prompt="A glowing spaceship flies through a purple galaxy" data-caption="Galaxy flight">🚀 Rocket through space</button>
+        <button class="example" type="button" data-prompt="A blue car drives along a road" data-caption="Morning drive">🚙 Blue car on a road</button>
+      </fieldset>
+
+      <label for="caption">Caption on the video</label>
+      <input id="caption" maxlength="120" aria-describedby="captionHelp captionCount" placeholder="Uses your scene text if left empty">
+      <div class="field-help">
+        <span id="captionHelp">Optional. You can shorten the words shown on the clip.</span>
+        <span id="captionCount">0 of 120</span>
+      </div>
 
       <div class="options">
         <label>Length
@@ -30,28 +47,32 @@
         </label>
         <label>Shape
           <select id="ratio">
-            <option value="landscape" selected>Wide</option>
-            <option value="square">Square</option>
-            <option value="portrait">Tall</option>
+            <option value="landscape" selected>Wide · 16:9</option>
+            <option value="square">Square · 1:1</option>
+            <option value="portrait">Tall · 9:16</option>
           </select>
         </label>
       </div>
 
-      <button id="generateButton" type="submit">Make video</button>
+      <div class="action-row">
+        <button id="generateButton" type="submit">Make video</button>
+        <p id="status" role="status" aria-live="polite">Ready.</p>
+      </div>
     </form>
 
     <section class="output" aria-live="polite">
       <div class="screen">
-        <canvas id="canvas" width="640" height="360" aria-label="Generated video preview"></canvas>
+        <p id="emptyHint">Your generated animation will appear here.</p>
+        <canvas id="canvas" width="640" height="360" aria-label="Animation preview" hidden></canvas>
         <video id="video" controls playsinline hidden></video>
       </div>
       <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
-      <p id="status">Ready.</p>
+      <p id="resultLabel" class="result-label" hidden></p>
       <a id="download" class="download" hidden>Download video</a>
     </section>
   </main>
 
-  <script src="generator.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="generator.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
