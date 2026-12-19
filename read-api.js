@@ -1,4 +1,4 @@
-import {audioTicket, registerAudio, narratorVoice} from "./read-audio-api.js";
+import {audioTicket, registerAudio, narratorVoices} from "./read-audio-api.js";
 import {opening} from "./read/story.js";
 
 const rules = `You write one new chapter of The Queen’s Second Serve, a warm, witty royal tennis mystery suitable for family reading. Nell’s tennis partner is the Queen of England. Keep this fictional royal family in England, with Rosemere Palace on the Thames near Windsor. Use “the Queen” naturally once her title is established. The narrator is observant seventeen-year-old Eleanor “Nell” Bennett, daughter of the palace librarian. Use her first-person past tense British voice, playful understatement and concrete details. Preserve the preceding events, timeline, voices, unresolved clues and knowledge of each character. Begin precisely where the last scene ended and pay off its immediate question. Give Nell consequential choices. Rotate the palace, library and tennis court naturally, making sport and books useful to the mystery. Write a complete 1,800–2,100 word chapter in four connected scenes. Aim for 475 words per scene. Develop the characters through dialogue and consequential choices, play out the action in real time, and give clues and emotional discoveries room to land. Give each scene a distinct purpose. Vary paragraph length for reading on a phone. Avoid padding, repeated thoughts and summaries of things the reader has just seen. No scene headings, word counts or outlines. Use curly quotes and blank lines between paragraphs. An occasional *italic* or *** on a line for a scene break is fine. Give the chapter an intriguing short title with no number. Avoid recaps, needless new doubles, repetitive cliffhangers, semicolons and lists. Advance real answers and lead naturally to the next chapter. When asked for an ending, resolve the story.
@@ -87,7 +87,7 @@ export function registerReadRoutes(app, {
 
   app.get("/api/read/status", (_req, res) => {
     res.set("Cache-Control", "no-store");
-    res.json({ready: Boolean(key() && request), targetWords: 1900, narration: Boolean(key() && request), narrator: narratorVoice});
+    res.json({ready: Boolean(key() && request), targetWords: 1900, narration: Boolean(key() && request), narrator: narratorVoices[0], voices: narratorVoices});
   });
 
   app.post("/api/read/chapter", async (req, res) => {

@@ -182,10 +182,10 @@ test("failed recordings can be retried but are rate limited",async()=>{
   assert.equal((await ask()).code,502);
 });
 
-function player(t,serverVoice="marin") {
+function player(t,serverVoice) {
   const elements={},cache=new Map(),storage=new Map(),requests=[],spoken=[];
   const el=id=>elements[id]??={
-    hidden:id==="player",options:[{},{}],setAttribute(k,v){this[k]=v;},focus(){},
+    hidden:id==="player",options:[{},{},{}],setAttribute(k,v){this[k]=v;},focus(){},
     classList:{toggle(){}},removeAttribute(){},readyState:1,currentTime:0,
     pause(){this.paused=true;},play(){this.paused=false;},load(){this.currentTime=0;}
   };
@@ -204,7 +204,7 @@ function player(t,serverVoice="marin") {
   mock("addEventListener",()=>{});
   mock("fetch",async(_url,init)=>{
     requests.push(JSON.parse(init.body));
-    return new Response("mp3",{headers:{"Content-Type":"audio/mpeg","X-Reader-Voice":serverVoice}});
+    return new Response("mp3",{headers:{"Content-Type":"audio/mpeg","X-Reader-Voice":serverVoice || JSON.parse(init.body).voice}});
   });
   const narrator=createNarrator("/api/read",opening,bonus);
   narrator.setChapter(opening,0);
@@ -297,21 +297,104 @@ test("a new voice keeps the same passage without reusing the previous MP3 or its
   const {el,requests,storage,cache,narrator}=player(t);
   storage.set("rosemere.listen.v1.opening",JSON.stringify({part:2,offset:34}));
   const clip="https://dexterbain.com/read/audio-cache/opening/2";
-  cache.set("rosemere-fable-v1"+clip,new Response("previous recording"));
+  cache.set("rosemere-marin-v1"+clip,new Response("previous recording"));
   el("listen").onclick();
   await el("play").onclick();
   assert.equal(requests[0].part,2);
   assert.equal(el("recording").currentTime,0);
-  assert.ok(cache.has("rosemere-marin-v1"+clip));
+  assert.ok(cache.has("rosemere-shimmer-v1"+clip));
   narrator.close();
 });
 test("a stale server cannot play or save old recordings or switch voices",async t=>{
   const {el,spoken,cache,narrator}=player(t,"fable");
   el("listen").onclick();
   await el("play").onclick();
-  assert.equal(el("voice").value,"recording");
+  assert.equal(el("voice").value,"shimmer");
   assert.equal(el("audioState").textContent,"Tap Play to retry");
   assert.equal(cache.size,0);
   assert.equal(spoken.length,0);
   narrator.close();
+});
+
+test("voices request distinct MP3s for an identical line, even when generated concurrently",async()=>{
+  const calls=[];
+  const {narrate}=setup({request:async(_url,init)=>{
+    const body=JSON.parse(init.body);
+    calls.push(body);
+    const data=Buffer.from(body.audio.voice).toString("base64");
+    return {ok:true,json:async()=>({choices:[{finish_reason:"stop",message:{audio:{data}}}]})};
+  }});
+  const ask=voice=>narrate({book:"preview",voice,part:0,body:"ignored"});
+  const pair=await Promise.all([ask("shimmer"),ask("marin")]);
+  for (const [i,voice] of ["shimmer","marin"].entries()) {
+    assert.equal(pair[i]["X-Reader-Voice"],voice);
+    assert.equal(pair[i].data.toString(),voice);
+    assert.equal((await ask(voice)).data.toString(),voice);
+    assert.equal(calls[i].messages[1].content,opening.body.split("\n")[0].replace(/\*/g,""));
+    assert.match(calls[i].messages[0].content,/southern British English accent/);
+  }
+  assert.notEqual(calls[0].messages[0].content,calls[1].messages[0].content);
+  assert.equal((await ask("unlisted")).code,400);
+  assert.equal(calls.length,2);
+});
+
+test("voice changes replace playing and queued recordings and survive reopening",async t=>{
+  const {el,requests,narrator}=player(t);
+  el("listen").onclick();
+  assert.equal(el("voice").value,"shimmer");
+  assert.equal(el("voice").disabled,false);
+  await el("play").onclick();
+  await tick();
+  el("voice").value="marin";
+  el("voice").onchange();
+  await tick();
+  assert.deepEqual(requests.map(r=>[r.voice,r.part]),[["shimmer",0],["shimmer",1],["marin",0],["marin",1]]);
+  el("recording").onended();
+  await tick();
+  assert.equal(requests.at(-1).voice,"marin");
+  assert.equal(requests.at(-1).part,2);
+  narrator.close();
+  const next=createNarrator("/api/read",opening,bonus);
+  next.setChapter(bonus,1);
+  el("listen").onclick();
+  assert.equal(el("voice").value,"marin");
+  next.close();
+});
+
+test("a preview pauses reading without advancing the chapter or preparing more passages",async t=>{
+  const {el,narrator,requests}=player(t);
+  el("listen").onclick();
+  el("passage").value="4";
+  el("passage").onchange();
+  await el("play").onclick();
+  await tick();
+  el("recording").currentTime=6;
+  await el("previewVoice").onclick();
+  assert.ok(el("recording").paused);
+  assert.equal(el("sample").paused,false);
+  assert.deepEqual(requests.at(-1),{book:"preview",part:0,voice:"shimmer"});
+  el("sample").onended();
+  assert.equal(el("sample").paused,true);
+  assert.equal(el("audioState").textContent,"Part 4 of "+passages(opening).length);
+  await el("play").onclick();
+  assert.equal(el("recording").currentTime,6);
+  assert.equal(requests.length,3);
+  narrator.close();
+});
+
+test("changing narrators cancels a pending sample, and the new sample is reusable",async t=>{
+  const {el,narrator,requests}=player(t);
+  el("listen").onclick();
+  const pending=el("previewVoice").onclick();
+  el("voice").value="marin";
+  el("voice").onchange();
+  await pending;
+  assert.notEqual(el("sample").paused,false);
+  await el("previewVoice").onclick();
+  el("sample").onended();
+  await el("previewVoice").onclick();
+  assert.deepEqual(requests.map(r=>r.voice),["shimmer","marin"]);
+  assert.equal(el("sample").paused,false);
+  narrator.close();
+  assert.equal(el("sample").paused,true);
 });

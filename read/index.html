@@ -3,8 +3,8 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="../personal-access.js"></script>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script type="module" src="./reader.js?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script type="module" src="./reader.js?v=6"></script>
 </head><body>
   <noscript>Turn on JavaScript to open the reader.</noscript>
   <section id="front" aria-label="Book cover">
@@ -43,17 +43,22 @@
         </button>
         <div class="audio-info">
           <select id="voice" aria-label="British narrator">
-            <option value="recording">Soft British woman · AI</option>
+            <optgroup label="British women · AI">
+              <option value="shimmer">Shimmer · Soft AI</option>
+              <option value="marin">Marin · Warm AI</option>
+            </optgroup>
             <option value="device" hidden>British device voice</option>
           </select>
           <span id="audioState" role="status"></span>
         </div>
+        <button id="previewVoice" type="button" title="Preview this narrator" aria-pressed="false">Preview</button>
         <input id="passage" type="range" min="1" value="1" aria-label="Chapter passage">
         <button id="speed" title="Playback speed" aria-label="Playback speed, 1 times">1×</button>
         <button id="stopAudio" class="icon" aria-label="Close audiobook" title="Close audiobook">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
         </button>
       </div>
+      <audio id="sample" preload="none" hidden></audio>
       <audio id="recording" preload="auto" hidden></audio>
     </section>
     </div>
