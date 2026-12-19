@@ -39,7 +39,7 @@ form.addEventListener('submit', async event => {
     download.href = currentUrl;
     download.download = `free-video.${result.type.includes('mp4') ? 'mp4' : 'webm'}`;
     download.hidden = false;
-    status.textContent = `Done! ${result.scene} scene · ${(result.blob.size / 1024 / 1024).toFixed(1)} MB`;
+    status.textContent = `Done! ${result.plan.subject} ${result.plan.action} · ${(result.blob.size / 1024 / 1024).toFixed(1)} MB`;
     await video.play().catch(() => {});
   } catch (error) {
     status.textContent = error.message || 'Video generation failed. Try Chrome.';
