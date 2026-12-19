@@ -107,6 +107,18 @@ main.wrap{padding:32px 0 50px}
 .stats>div{padding:24px;font-weight:600;color:var(--muted)}
 .stats strong{display:block;font-size:36px;line-height:1.1;color:var(--ink);margin-top:10px;letter-spacing:-.05em}
 .coach,.history{padding:var(--pad);margin-top:24px}
+.recording{padding:var(--pad)}
+.recordHeading,.clipActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.recordHeading strong{font-size:22px;color:var(--green);letter-spacing:-.04em}
+.recording small,#clipInfo{display:block;margin-top:9px;font-size:14px;color:var(--muted)}
+#replay{display:block;width:100%;margin:18px 0}
+.clipActions{margin-bottom:16px}
+.clipActions>*{font-size:14px}
+#deleteClip{color:#a2371a}
+#clipStatus{color:var(--green);font-size:14px;font-weight:650}
+#playBest{margin-bottom:14px}
+#player.capturing #micHint{color:#a93418;font-weight:700}
+#player.capturing #micHint:before{content:"";background:#eb5025;width:10px;height:10px;display:inline-block;border-radius:50%;margin-right:8px}
 .coach h2,dialog h2{margin:12px 0}
 .coach .tint{margin-top:20px}
 .historyRow{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);gap:15px}

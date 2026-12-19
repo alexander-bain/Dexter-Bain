@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f8f7f1">
   <title>Drumroom · Snare practice</title>
   <link rel="icon" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=2">
   <script src="../personal-access.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
 <header>
@@ -62,7 +62,7 @@
           <button id="L" class="pad" aria-label="Left hand F"><kbd>F</kbd> Left hand</button>
           <button id="R" class="pad" aria-label="Right hand J"><kbd>J</kbd> Right hand</button>
         </div>
-        <span id="micHint" hidden>Play on one drum. Only timing is scored.</span>
+        <span id="micHint" hidden>Practice pad · Best take saved here</span>
         <div class="meter" id="meter" aria-live="polite"></div>
         <label class="click"><i data-icon="metro"></i>Metronome<input id="click" type="checkbox" role="switch" checked></label>
       </div>
@@ -91,6 +91,18 @@
       <div>Sessions<strong id="total"></strong></div>
       <div>Last 5 average<strong id="average"></strong></div>
     </div>
+    <section class="paper recording" aria-label="Best recording">
+      <div class="recordHeading"><h2>Best recording</h2><strong id="bestScore"></strong></div>
+      <p id="clipInfo" role="status">Play a microphone session to save your best take here.</p>
+      <div id="clipControls" hidden>
+        <audio id="replay" controls preload="metadata" aria-label="Play best recording"></audio>
+        <div class="clipActions">
+          <a id="downloadClip" class="tint" download="Drumroom-best.wav">Download WAV</a>
+          <button id="deleteClip">Delete recording</button>
+        </div>
+      </div>
+      <small>Only your highest-scoring microphone take stays in this browser. Download it to keep a copy.</small>
+    </section>
     <section class="coach">
       <span class="eyebrow">Recommended practice</span>
       <h2 id="recommend"></h2><p id="advice"></p>
@@ -110,8 +122,9 @@
     <select id="loops"><option value="1">Once · 4 bars</option><option value="2">Twice · 8 bars</option><option value="4">4 times · 16 bars</option><option value="8">8 times · 32 bars</option></select>
   </label>
   <p>Start after four clicks. Press F with your left hand and J with your right, or tap the hand buttons.</p>
-  <p>To play real drums, choose Microphone. Use headphones for the click or follow the moving line in silence.</p>
-  <p>Only timing and hit counts go to the AI coach. No audio leaves your device.</p>
+  <p>For a practice pad or drum, choose Microphone. Use headphones for the click or follow the moving line in silence.</p>
+  <p>Your score out of 100 uses timing, missed hits and extra hits. Only those stats go to the AI coach.</p>
+  <p>Microphone sessions record audio. Your best take stays in this browser under Progress, where you can replay, download or delete it.</p>
   <form method="dialog"><button class="primary">Done</button></form>
 </dialog>
 <dialog id="lesson">
@@ -128,8 +141,10 @@
   <form method="dialog"><button class="close" aria-label="Close result"><i data-icon="close"></i></button></form>
   <span class="eyebrow" id="resultStreak"></span>
   <h2>Session complete</h2>
-  <div class="rating"><strong id="score"></strong><span>/10</span></div>
+  <div class="rating"><strong id="score"></strong><span>/100</span></div>
   <div id="source" role="status"></div>
+  <p id="clipStatus" role="status" hidden></p>
+  <button id="playBest" class="tint" hidden><i data-icon="play"></i>Play best recording</button>
   <div id="summary"></div>
   <p id="feedback"></p><p id="nextStep"></p>
   <button id="retry" class="tint" hidden>Retry AI score</button>

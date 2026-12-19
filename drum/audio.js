@@ -54,7 +54,7 @@ export function snareAt(time, hand) {
 
 export async function openMic(onHit, onLost) {
   if (!context.audioWorklet || !navigator.mediaDevices?.getUserMedia) throw new Error("mic");
-  worklet ??= context.audioWorklet.addModule(new URL("./onsets.js",import.meta.url));
+  worklet ??= context.audioWorklet.addModule(new URL("./onsets.js?v=2",import.meta.url));
   await worklet;
   const stream = await navigator.mediaDevices.getUserMedia({
     audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}
@@ -63,16 +63,24 @@ export async function openMic(onHit, onLost) {
   try {
     const input = context.createMediaStreamSource(stream);
     const receiver = new AudioWorkletNode(context,"drum-attacks");
-    receiver.port.onmessage = event => onHit(event.data);
+    const chunks = [];
+    receiver.port.onmessage = ({data}) => {
+      if (typeof data === "number") onHit(data);
+      else if (data instanceof Int16Array) chunks.push(data);
+    };
     input.connect(receiver);
     // The worklet leaves its output silent, so no mic signal is played back.
     receiver.connect(context.destination);
     stream.getAudioTracks()[0].onended = onLost;
-    return () => {
-      receiver.port.close();
-      input.disconnect();
-      receiver.disconnect();
-      stop();
+    return {
+      chunks, sampleRate:context.sampleRate,
+      capture(from,until) { receiver.port.postMessage({from,until}); },
+      release() {
+        receiver.port.close();
+        input.disconnect();
+        receiver.disconnect();
+        stop();
+      }
     };
   } catch (error) {
     stop();

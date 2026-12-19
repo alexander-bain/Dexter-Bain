@@ -1,24 +1,100 @@
-import { levels, generate, measure, dayId, streaks, timingScore, tipFor, assess, clamp } from "./rhythm.js";
+import { levels, generate, measure, dayId, streaks, timingScore, tipFor, assess, clamp, upgradeScores } from "./rhythm.js?v=2";
 import { drawIcon, drawSheet, lessonExamples } from "./sheet.js";
-import { audioReady, snareAt, clickAt, silence, openMic } from "./audio.js";
+import { audioReady, snareAt, clickAt, silence, openMic } from "./audio.js?v=2";
+import { waveFile, chooseBest, bestRecording } from "./recordings.js";
 
 const $ = id => document.getElementById(id);
 const set = (id, text) => { $(id).textContent = text; };
 const endpoint = "https://dexter-bain.onrender.com/api/drum/score";
 const storageKey = "drumroom-v1";
-const empty = () => ({history:[], days:[], total:0});
+const empty = () => ({history:[], days:[], total:0, scale:100});
 let data = empty();
 let mode = "pads", current, sheet, take, selected;
 let bpm = 80;
 const requests = new Set();
 let lastWarmup = 0;
+let clip, clipUrl, temporary = false, removedThrough = 0;
+let comparisons = Promise.resolve();
+
+function displayClip(best, inMemory = false) {
+  const audio = $("replay");
+  if (best?.at !== clip?.at || !clipUrl) {
+    audio.pause();
+    if (clipUrl) URL.revokeObjectURL(clipUrl);
+    clipUrl = best ? URL.createObjectURL(best.blob) : null;
+    if (clipUrl) {
+      audio.src = clipUrl;
+      $("downloadClip").href = clipUrl;
+      $("downloadClip").download = "Drumroom-" + new Date(best.at).toISOString().slice(0,10) + ".wav";
+    } else {
+      audio.removeAttribute("src");
+      audio.load();
+      $("downloadClip").removeAttribute("href");
+    }
+  }
+  clip = best;
+  temporary = inMemory;
+  $("clipControls").hidden = !best;
+  set("bestScore",best ? best.score + "/100" : "");
+  set("clipInfo",best
+    ? [levels[best.level-1].name,best.bpm+" BPM",formatDate.format(best.at),inMemory ? "Download before leaving" : ""].filter(Boolean).join(" · ")
+    : "Play a microphone session to save your best take here.");
+}
+
+async function loadClip() {
+  if (temporary) return;
+  try { displayClip(await bestRecording()); }
+  catch { set("clipInfo","Can’t open recordings in this browser. Check site storage."); }
+}
+
+async function compareClip(row,blob,provisional=false) {
+  if (row.at <= removedThrough) return;
+  const compare = old => chooseBest(old,row,blob,provisional);
+  try {
+    const best = await bestRecording(compare);
+    if (row.at <= removedThrough) return;
+    displayClip(best);
+  } catch {
+    const best = compare(clip);
+    if (best !== clip) displayClip(best,true);
+  }
+  if (row !== selected || provisional) return;
+  const won = clip?.at === row.at;
+  set("clipStatus",won
+    ? (temporary ? "Storage full or blocked. Download your take before leaving." : "Best recording saved in Progress.")
+    : "Your previous recording is still your best.");
+  $("playBest").hidden = !clip;
+}
+
+function keepRecording(row,mic,scored) {
+  const blob = waveFile(mic);
+  if (!blob) {
+    set("clipStatus","No audio was captured. Your timing score is saved.");
+    return;
+  }
+  set("clipStatus","Checking for a new best recording…");
+  // Save clear winners immediately. Resolve close scores in playing order,
+  // even if the coach answers the second request first.
+  comparisons = comparisons.then(async () => {
+    await compareClip(row,blob,true);
+    await scored;
+    await compareClip(row,blob);
+  }).catch(() => {
+    if (selected===row) set("clipStatus","Couldn’t save this recording.");
+  });
+}
 
 function readHistory() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && Array.isArray(saved.days) && Array.isArray(saved.history) &&
       saved.history.every(row => row && levels[row.metrics?.level-1] && Number.isFinite(row.score))) {
-      data = saved;
+      data = upgradeScores(saved);
+      // Keep in-flight responses attached to their history entries after a tab switch.
+      for (const pending of requests) {
+        const index = data.history.findIndex(r => r.at===pending.at);
+        if (index>=0) data.history[index] = pending;
+      }
     }
   } catch {
     set("message","Saved history is unavailable in this browser.");
@@ -62,7 +138,7 @@ function updateProgress() {
   set("best",best);
   set("total",data.total);
   const latest = data.history.slice(0,5);
-  set("average",latest.length ? (latest.reduce((sum,x) => sum+x.score,0)/latest.length).toFixed(1)+"/10" : "—");
+  set("average",latest.length ? (latest.reduce((sum,x) => sum+x.score,0)/latest.length).toFixed(1)+"/100" : "—");
   const suggested = assess(data.history);
   set("recommend","Level " + suggested.level + " · " + levels[suggested.level-1].name + " · " + suggested.bpm + " BPM");
   set("advice",suggested.advice);
@@ -85,11 +161,11 @@ function updateProgress() {
     if (!row.ai && !requests.has(row)) {
       const retry = document.createElement("button");
       retry.textContent = "Retry AI score";
-      retry.onclick = () => requestScore(row);
+      retry.onclick = () => requestScore(row,true);
       label.append(retry);
     }
     const score = document.createElement("b");
-    score.textContent = row.score + "/10";
+    score.textContent = row.score + "/100";
     item.append(label,score);
     history.append(item);
   }
@@ -101,8 +177,8 @@ function showPage(progress) {
   $("practice").hidden = progress;
   $("practiceTab").setAttribute("aria-pressed",!progress);
   $("progressTab").setAttribute("aria-pressed",progress);
-  if (progress) updateProgress();
-  else sheet = drawSheet($("sheet"),current);
+  if (progress) { updateProgress(); loadClip(); }
+  else { $("replay").pause(); sheet = drawSheet($("sheet"),current); }
   window.scrollTo(0,0);
 }
 function setBpm(value) {
@@ -129,7 +205,7 @@ function setMode(which) {
   $("pads").hidden = mic;
   $("micHint").hidden = !mic;
   $("click").checked = !mic;
-  set("message",mic ? "Watch the silent count-in. Audio stays here. Only hit stats go to the coach." : "");
+  set("message",mic ? "Watch the silent count-in. The mic records your practice pad. Only hit stats go to the coach." : "");
 }
 function updateResult(row) {
   if (row !== selected) return;
@@ -152,7 +228,7 @@ function updateResult(row) {
     $("summary").append(span);
   }
 }
-async function requestScore(row) {
+async function requestScore(row,retry=false) {
   if (requests.has(row) || row.ai) return;
   requests.add(row);
   updateResult(row);
@@ -165,10 +241,11 @@ async function requestScore(row) {
       body:JSON.stringify(row.metrics),signal:abort.signal,credentials:"omit"
     });
     if (!response.ok) throw new Error("unavailable");
-    const {score,tip} = await response.json();
-    if (!Number.isInteger(score) || score<1 || score>10 || typeof tip !== "string" || !tip.trim()) throw new Error("invalid");
+    const {score,tip,scale} = await response.json();
+    if (scale!==100 || !Number.isInteger(score) || score<1 || score>100 || typeof tip !== "string" || !tip.trim()) throw new Error("invalid");
     Object.assign(row,{score,tip,ai:true});
     save();
+    if (retry && row.metrics.mode==="mic") await compareClip(row,null);
   } catch {
     // Preserve the measured score and let the player retry without re-logging.
   } finally {
@@ -194,8 +271,11 @@ function finish(session) {
   data.total++;
   save();
   selected = row;
+  $("clipStatus").hidden = !session.mic;
+  $("playBest").hidden = true;
   $("result").showModal();
-  requestScore(row);
+  const scored = requestScore(row);
+  if (session.mic) keepRecording(row,session.mic,scored);
 }
 
 function busy(kind) {
@@ -218,12 +298,14 @@ function stop(message="") {
   if (take) {
     cancelAnimationFrame(take.frame);
     clearInterval(take.schedule);
-    take.release?.();
+    take.mic?.release();
     take = null;
   }
   silence();
   sheet.move(-1);
   busy(null);
+  $("player").classList.remove("capturing");
+  set("micHint","Practice pad · Best take saved here");
   $("track").firstElementChild.style.width = "0";
   set("meter","");
   set("message",message);
@@ -271,11 +353,11 @@ async function begin(kind,tempo=bpm) {
     const audio = await audioReady();
     if (take!==session) return;
     if (mode==="mic" && recording) {
-      const release = await openMic(time => hit(session,time),() => {
+      const mic = await openMic(time => hit(session,time),() => {
         if (take===session) stop("Microphone disconnected. Try another take.");
       });
-      if (take!==session) { release(); return; }
-      session.release = release;
+      if (take!==session) { mic.release(); return; }
+      session.mic = mic;
     }
     if (recording && Date.now()-lastWarmup > 600000) {
       lastWarmup = Date.now();
@@ -285,6 +367,7 @@ async function begin(kind,tempo=bpm) {
     const beats = session.loops*16;
     session.length = beats*seconds;
     const start = session.start = audio.currentTime + .12 + (recording ? 4*seconds : 0);
+    session.mic?.capture(start-.15,start+session.length);
     let beat = recording ? -4 : 0, note = 0, lastLoop = 0, previousLabel;
     // Schedule sound against the audio clock. Animation frames only move the cursor.
     function schedule() {
@@ -303,6 +386,11 @@ async function begin(kind,tempo=bpm) {
     function tick() {
       if (take!==session) return;
       const elapsed = audio.currentTime-start;
+      if (session.mic && !session.indicated && elapsed>=-.15) {
+        session.indicated = true;
+        $("player").classList.add("capturing");
+        set("micHint","Recording practice pad");
+      }
       const position = elapsed/seconds;
       if (position>=beats) {
         if (recording) finish(session);
@@ -362,7 +450,22 @@ $("listen").onclick = () => begin("listen");
 $("start").onclick = () => begin("record");
 $("again").onclick = () => { $("result").close(); begin("record"); };
 $("next").onclick = () => { $("result").close(); const next = assess(data.history); make(next.level,next.bpm); };
-$("retry").onclick = () => requestScore(selected);
+$("retry").onclick = () => requestScore(selected,true);
+$("playBest").onclick = () => {
+  $("result").close();
+  showPage(true);
+  $("replay").scrollIntoView({block:"center"});
+  $("replay").play().catch(() => set("clipInfo","Use the audio controls to play your recording."));
+};
+$("deleteClip").onclick = async () => {
+  if (!clip || !window.confirm("Delete this recording from this browser? Your scores and streak will stay.")) return;
+  const item = clip;
+  try {
+    const remaining = temporary ? null : await bestRecording(old => old?.at===item.at ? null : old);
+    removedThrough = Math.max(removedThrough,item.at);
+    if (clip===item) displayClip(remaining);
+  } catch { set("clipInfo","Couldn’t delete the recording. Please try again."); }
+};
 for (const id of ["progressTab","streak","viewProgress"]) $(id).onclick = () => showPage(true);
 for (const id of ["back","practiceTab"]) $(id).onclick = () => showPage(false);
 $("suggested").onclick = () => { const next = assess(data.history); showPage(false); make(next.level,next.bpm); };

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assess, dayId, generate, levels, measure, streaks, timingScore } from "../drum/rhythm.js";
-import { Detector } from "../drum/onsets.js";
+import { assess, dayId, generate, levels, measure, streaks, timingScore, upgradeScores } from "../drum/rhythm.js";
+import { Capture, Detector } from "../drum/onsets.js";
+import { chooseBest, waveFile } from "../drum/recordings.js";
 import { registerDrumRoutes, parseTake } from "../drum-api.js";
 import { drawSheet, lessonExamples } from "../drum/sheet.js";
 
@@ -31,7 +32,7 @@ test("all exercises cover four bars, stay in level and change on shuffle", () =>
       assert.ok(ex.groups.includes(Math.min(level,4)));
       assert.ok(ex.groups.every(n => n>=1 && n<=Math.min(4,level)));
       assert.ok(ex.notes.every((n,i) => "RL".includes(n.hand) && n.beat<16 && (!i || n.beat>ex.notes[i-1].beat)));
-      assert.equal(timingScore(measure(ex,125,1,taps(ex,125),"pads")),10);
+      assert.equal(timingScore(measure(ex,125,1,taps(ex,125),"pads")),100);
       old=ex;
     }
   }
@@ -50,23 +51,24 @@ test("notation renders each note once across wide and narrow layouts", () => {
 
 test("hit matching distinguishes timing, omissions, extras, and wrong sticking", () => {
   assert.equal(full.landed,16);
-  assert.equal(timingScore(full),10);
+  assert.equal(timingScore(full),100);
+  assert.equal(timingScore({...full,expected:512,landed:511}),99);
   const incomplete = measure(steady,80,1,taps().slice(2,10),"pads");
   assert.equal(incomplete.landed,8);
-  assert.equal(timingScore(incomplete),5);
+  assert.equal(timingScore(incomplete),50);
   assert.equal(timingScore(measure(steady,80,1,[],"pads")),1);
   const double = measure(steady,80,1,[...taps(),...taps()],"pads");
   assert.equal(double.extra,16);
-  assert.ok(timingScore(double)<10);
+  assert.ok(timingScore(double)<100);
   for(const offset of [-120,120]) {
     const m = measure(steady,80,1,taps(steady,80,offset),"pads");
     assert.equal(m[offset<0 ? "early":"late"],16);
-    assert.ok(timingScore(m)<10);
+    assert.ok(timingScore(m)<100);
   }
   const other = taps().map(h => ({...h,hand:h.hand==="L"?"R":"L"}));
   assert.equal(measure(steady,80,1,other,"pads").wrongHand,16);
-  assert.equal(timingScore(measure(steady,80,1,other,"mic")),10);
-  assert.equal(timingScore(measure(steady,80,2,[...taps(),...taps(steady,80,12000)],"pads")),10);
+  assert.equal(timingScore(measure(steady,80,1,other,"mic")),100);
+  assert.equal(timingScore(measure(steady,80,2,[...taps(),...taps(steady,80,12000)],"pads")),100);
 });
 
 test("detector ignores background, reverb and duplicate attacks", () => {
@@ -83,16 +85,17 @@ test("detector ignores background, reverb and duplicate attacks", () => {
 test("recommended level changes with results and respects limits", () => {
   const row = (level,score,bpm=80) => ({metrics:{...full,level,bpm},score});
   assert.equal(assess([]).level,1);
-  assert.equal(assess([row(2,4)]).level,2);
-  assert.equal(assess([row(2,4)]).bpm,70);
-  assert.equal(assess([row(2,4),row(2,3)]).level,1);
-  assert.equal(assess([row(1,9),row(1,8)]).level,2);
-  assert.equal(assess([row(1,9,45),row(1,8,45)]).level,1);
-  assert.equal(assess([row(5,10),row(5,9)]).level,levels.length);
-  assert.equal(assess([row(3,9),row(2,9)]).level,3);
+  assert.equal(assess([row(2,44)]).level,2);
+  assert.equal(assess([row(2,44)]).bpm,70);
+  assert.equal(assess([row(2,50),row(2,32)]).level,1);
+  assert.equal(assess([row(1,94),row(1,80)]).level,2);
+  assert.equal(assess([row(1,94),row(1,79)]).level,1);
+  assert.equal(assess([row(1,90,45),row(1,80,45)]).level,1);
+  assert.equal(assess([row(5,100),row(5,96)]).level,levels.length);
+  assert.equal(assess([row(3,90),row(2,90)]).level,3);
 });
 
-function mockRoute(reply={score:10,tip:"Keep the same even pulse."},key=true) {
+function mockRoute(reply={score:100,tip:"Keep the same even pulse."},key=true) {
   let handler;
   const calls=[];
   const openai={chat:{completions:{create:async request=>{
@@ -103,7 +106,7 @@ function mockRoute(reply={score:10,tip:"Keep the same even pulse."},key=true) {
   registerDrumRoutes({
     get(path,fn){
       assert.equal(path,"/api/drum/status");
-      fn({}, {set(){},json(payload){assert.deepEqual(payload,{ready:key});}});
+      fn({}, {set(){},json(payload){assert.deepEqual(payload,{ready:key,scale:100});}});
     },
     post(path,fn){assert.equal(path,"/api/drum/score");handler=fn;}
   },{openai,hasKey:()=>key});
@@ -114,13 +117,18 @@ function mockRoute(reply={score:10,tip:"Keep the same even pulse."},key=true) {
   }};
 }
 
-test("shared API receives only summary data and returns its own score", async () => {
-  const route=mockRoute({score:9,tip:"Try a slightly quicker tempo."});
-  const result=await route.send();
-  assert.equal(result.code,200);
-  assert.equal(result.payload.score,9);
-  assert.deepEqual(JSON.parse(route.calls[0].messages[1].content),{...full,benchmark:10});
-  assert.ok(!("hits" in route.calls[0]));
+test("shared API receives the same rhythm data for a physical pad or keyboard", async () => {
+  const route=mockRoute({score:92,tip:"Try the same rhythm."});
+  for(const mode of ["pads","mic"]) {
+    const result=await route.send({...full,mode,landed:15});
+    assert.equal(result.code,200);
+    assert.equal(result.payload.score,92);
+    assert.equal(result.payload.scale,100);
+  }
+  const first=route.calls[0].messages[1].content;
+  assert.equal(first,route.calls[1].messages[1].content);
+  assert.deepEqual(JSON.parse(first),{expected:16,landed:15,extra:0,early:0,late:0,precision:100,meanErrorMs:0,benchmark:94});
+  assert.equal((await mockRoute({score:98,tip:"Keep it up."}).send()).payload.score,100);
 });
 
 test("rejects malformed metrics and disallowed origins before calling AI",async () => {
@@ -135,7 +143,7 @@ test("rejects malformed metrics and disallowed origins before calling AI",async 
 });
 
 test("rate limits and unavailable or invalid responses leave a retryable local score",async () => {
-  assert.equal((await mockRoute({score:11,tip:"bad"}).send()).code,502);
+  assert.equal((await mockRoute({score:101,tip:"bad"}).send()).code,502);
   assert.equal((await mockRoute({score:1,tip:"bad"}).send()).code,502);
   assert.equal((await mockRoute(new Error("unavailable")).send()).code,503);
   assert.equal((await mockRoute(undefined,false).send()).code,503);
@@ -143,4 +151,75 @@ test("rate limits and unavailable or invalid responses leave a retryable local s
   for (let i=0;i<10;i++) assert.equal((await route.send()).code,200);
   assert.equal((await route.send()).code,429);
   assert.equal(route.calls.length,10);
+});
+
+test("new and old ratings use the same 100 point scale only once", () => {
+  const old={history:[{score:8},{score:10}],days:[1,2,3],total:2};
+  const updated=upgradeScores(old);
+  assert.deepEqual(updated.history.map(h=>h.score),[80,100]);
+  assert.deepEqual(updated.days,[1,2,3]);
+  assert.equal(updated.total,2);
+  updated.history.push({score:7});
+  assert.equal(upgradeScores(updated).history[2].score,7);
+});
+
+test("soft pad and loud drum attacks with identical timing receive the same score", () => {
+  function performance(volume) {
+    const detector=new Detector();
+    const hits=[];
+    for(let i=-100;i<3000;i++){
+      const time=i*.004;
+      const pulse=i>=0 ? Math.exp(-(i%187.5)*.28) : 0;
+      if(detector.sample(new Float32Array(128).fill(.0004 + volume*pulse),time)) {
+        hits.push({time:time*1000});
+      }
+    }
+    return measure(steady,80,1,hits,"mic");
+  }
+  const quiet=performance(.009);
+  assert.equal(quiet.landed,16);
+  assert.equal(quiet.extra,0);
+  assert.equal(timingScore(quiet),100);
+  assert.deepEqual(quiet,performance(.75));
+});
+
+test("capture cuts off count-in and tail, and produces a correctly sized mono WAV",async () => {
+  const chunks=[];
+  const capture=new Capture(255,4400,chunk=>chunks.push(chunk));
+  const signal=new Float32Array(128).fill(.5);
+  for(let offset=0;offset<4400;offset+=128) {
+    assert.equal(capture.append(signal,offset),offset+128>=4400);
+  }
+  assert.equal(chunks.length,3);
+  const file=waveFile({chunks,sampleRate:48000});
+  assert.equal(file.type,"audio/wav");
+  const wav=Buffer.from(await file.arrayBuffer());
+  assert.equal(wav.toString("ascii",0,4),"RIFF");
+  assert.equal(wav.toString("ascii",8,12),"WAVE");
+  assert.equal(wav.readUInt32LE(4),wav.length-8);
+  assert.equal(wav.readUInt16LE(22),1);
+  assert.equal(wav.readUInt32LE(24),48000);
+  assert.equal(wav.readUInt16LE(34),16);
+  assert.equal(wav.readUInt32LE(40),(4400-255)*2);
+  assert.equal(wav.length,(4400-255)*2+44);
+  assert.equal(wav.readInt16LE(44),16384);
+  assert.equal(waveFile({chunks:[],sampleRate:48000}),null);
+});
+
+test("retain one best microphone take, protect ties, handle a delayed rating", () => {
+  const row=(at,score,ai=true)=>({at,score,ai,metrics:{...full,mode:"mic"}});
+  const first=new Blob(["first"]),second=new Blob(["second"]);
+  const best=chooseBest(null,row(1,89),first);
+  assert.equal(best.blob,first);
+  assert.equal(chooseBest(best,row(2,85),second),best);
+  assert.equal(chooseBest(best,row(2,89),second),best);
+  assert.equal(chooseBest(best,row(2,90,false),second,true),best);
+  assert.equal(chooseBest(best,row(2,88),second),best);
+  assert.equal(chooseBest(best,row(2,94),second).blob,second);
+  assert.equal(chooseBest(best,{at:3,score:100,metrics:full},second),best);
+  assert.equal(chooseBest(best,row(2,100),null),best);
+  const provisional=chooseBest(best,row(3,98,false),second,true);
+  assert.equal(provisional.blob,second);
+  assert.equal(chooseBest(provisional,row(3,96),null).score,96);
+  assert.equal(chooseBest(null,row(3,96),null),null);
 });

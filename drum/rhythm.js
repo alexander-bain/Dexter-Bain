@@ -96,9 +96,17 @@ export function measure(exercise, bpm, loops, hits, mode) {
 }
 
 export function timingScore(m) {
-  const handPenalty = m.mode === "pads" ? .35 * m.wrongHand : 0;
-  const earned = m.landed * (.55 + .45 * m.precision / 100) - handPenalty;
-  return clamp(Math.round(10 * earned / (m.expected + m.extra * .7)), 1, 10);
+  const earned = m.landed * (.55 + .45 * m.precision / 100);
+  const perfect = m.landed === m.expected && m.extra === 0 && m.precision === 100;
+  return clamp(Math.round(100 * earned / (m.expected + m.extra * .7)), 1, perfect ? 100 : 99);
+}
+
+export function upgradeScores(saved) {
+  if (saved.scale !== 100) {
+    for (const row of saved.history) row.score = clamp(row.score * 10, 1, 100);
+    saved.scale = 100;
+  }
+  return saved;
 }
 
 export function tipFor(m) {
@@ -107,7 +115,7 @@ export function tipFor(m) {
   if (m.wrongHand > m.expected * .1) return "Practice the R and L pattern slowly before turning up the tempo.";
   if (m.late > m.early + 1) return "Some hits came late. Lift the stick a little earlier on the next round.";
   if (m.early > m.late + 1) return "Some hits came early. Wait for the click before you strike.";
-  if (timingScore(m) >= 9) return "Your timing was steady. Try a fresh pattern at the same pace.";
+  if (timingScore(m) >= 90) return "Your timing was steady. Try a fresh pattern at the same pace.";
   return "Keep your stick heights even and count along with the beat.";
 }
 
@@ -118,16 +126,16 @@ export function assess(history) {
   const [last, prior] = history;
   const { level, bpm } = last.metrics;
   const same = prior?.metrics.level === level;
-  const strong = session => session.score >= 8 && session.metrics.bpm >= levels[level-1].bpm - 5
+  const strong = session => session.score >= 80 && session.metrics.bpm >= levels[level-1].bpm - 5
     && session.metrics.wrongHand <= session.metrics.expected * .2;
   if (same && strong(last) && strong(prior) && level < levels.length) {
     return { level: level + 1, bpm: levels[level].bpm, advice: "Two strong sessions in a row. Try " + levels[level].name.toLowerCase() + " next." };
   }
-  if (level > 1 && same && last.score <= 5 && prior.score <= 5) {
+  if (level > 1 && same && last.score <= 50 && prior.score <= 50) {
     return {level: level - 1, bpm: Math.min(bpm, levels[level-2].bpm), advice: "Take one level back and focus on even spacing."};
   }
-  const nextTempo = clamp(bpm + (last.score <= 5 ? -10 : last.score >= 8 ? 5 : 0), 40, 160);
-  return {level, bpm: nextTempo, advice: last.score >= 8 && level < levels.length && last.metrics.wrongHand <= last.metrics.expected * .2
-    ? "Aim for two scores of 8 or better at " + (levels[level-1].bpm - 5) + " BPM or faster to move up."
+  const nextTempo = clamp(bpm + (last.score <= 50 ? -10 : last.score >= 80 ? 5 : 0), 40, 160);
+  return {level, bpm: nextTempo, advice: last.score >= 80 && level < levels.length && last.metrics.wrongHand <= last.metrics.expected * .2
+    ? "Aim for two scores of 80 or better at " + (levels[level-1].bpm - 5) + " BPM or faster to move up."
     : tipFor(last.metrics)};
 }
