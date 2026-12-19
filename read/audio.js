@@ -1,6 +1,7 @@
 import {passages} from "./narration.js";
 
-const cacheName="rosemere-fable-v1";
+const narratorVoice="marin";
+const cacheName="rosemere-"+narratorVoice+"-v1";
 
 // Cache only complete recordings. A private window or a full disk must not prevent playback.
 async function recording(endpoint,source,part) {
@@ -16,7 +17,9 @@ async function recording(endpoint,source,part) {
     method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({...source,part}),signal:AbortSignal.timeout(90000)
   });
-  if (!response.ok || !response.headers.get("Content-Type")?.startsWith("audio/mpeg"))
+  // During a staggered deployment, never save the previous voice under the new name.
+  if (!response.ok || response.headers.get("X-Reader-Voice")!==narratorVoice ||
+      !response.headers.get("Content-Type")?.startsWith("audio/mpeg"))
     throw new Error("Recording unavailable");
   const blob=await response.blob();
   if (!blob.size) throw new Error("Empty recording");
@@ -34,7 +37,7 @@ export function createNarrator(endpoint,opening,bonus) {
 
   function save() {
     if (!key) return;
-    try { localStorage.setItem(key,JSON.stringify({part,offset})); } catch {}
+    try { localStorage.setItem(key,JSON.stringify({part,offset,narratorVoice})); } catch {}
   }
   function display(active,notice="") {
     playing=active;
@@ -47,7 +50,9 @@ export function createNarrator(endpoint,opening,bonus) {
     state.textContent=notice || count;
   }
   function voices() {
-    british=synth?.getVoices().find(v=>/^en[-_]GB\b/i.test(v.lang));
+    const uk=synth?.getVoices().filter(v=>/^en[-_]GB\b/i.test(v.lang)) || [];
+    // Web Speech exposes names and locales, but no gender field.
+    british=uk.find(v=>/\b(sonia|libby|serena|stephanie|kate|hazel|susan|female)\b/i.test(v.name)) || uk[0];
     voice.options[0].disabled=!source;
     voice.options[1].hidden=!british && !!source;
     voice.disabled=!source || !british;
@@ -106,7 +111,8 @@ export function createNarrator(endpoint,opening,bonus) {
     let place;
     try { place=JSON.parse(localStorage.getItem(key)); } catch {}
     part=Number.isInteger(place?.part) && parts[place.part] ? place.part : 0;
-    offset=Number.isFinite(place?.offset) && place.offset>0 ? place.offset : 0;
+    // Retain the passage across voice changes. Different readings have different timings.
+    offset=place?.narratorVoice===narratorVoice && Number.isFinite(place.offset) && place.offset>0 ? place.offset : 0;
     panel.hidden=false;
     listen.setAttribute("aria-expanded","true");
     display(false);
@@ -131,7 +137,7 @@ export function createNarrator(endpoint,opening,bonus) {
     speech=line;
     line.lang="en-GB";
     line.voice=british;
-    line.rate=rate;
+    line.rate=rate*0.94;
     line.onend=()=>{
       if (speech!==line) return;
       speech=null;
@@ -155,10 +161,7 @@ export function createNarrator(endpoint,opening,bonus) {
     if (revision!==id) return;
     release();
     queued=null;
-    if (british) {
-      voice.value="device";
-      display(false,"Try device voice");
-    } else display(false,"Tap Play to retry");
+    display(false,"Tap Play to retry");
   }
   async function start() {
     const id=++revision;

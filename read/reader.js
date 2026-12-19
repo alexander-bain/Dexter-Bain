@@ -1,5 +1,5 @@
 import {opening,bonus} from "./story.js?v=3";
-import {createNarrator} from "./audio.js?v=1";
+import {createNarrator} from "./audio.js?v=2";
 
 function reader(opening, bonus, icons) {
   const narrator=createNarrator(endpoint,opening,bonus);

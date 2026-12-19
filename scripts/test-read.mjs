@@ -160,11 +160,14 @@ test("only the two bundled stories and unmodified chapters issued by this writer
   assert.equal(audio.length,2);
   for (const res of responses) {
     assert.equal(res["Content-Type"],"audio/mpeg");
+    assert.equal(res["X-Reader-Voice"],"marin");
+    assert.match(res["Access-Control-Expose-Headers"],/X-Reader-Voice/);
     assert.equal(res.data.toString(),"mp3");
   }
   assert.equal(audio[0].store,false);
-  assert.deepEqual(audio[0].audio,{voice:"fable",format:"mp3"});
-  assert.match(audio[0].messages[0].content,/British English/);
+  assert.deepEqual(audio[0].audio,{voice:"marin",format:"mp3"});
+  assert.match(audio[0].messages[0].content,/soft-spoken British woman/);
+  assert.match(audio[0].messages[0].content,/southern British English accent/);
   assert.equal(audio[0].messages[1].content,passages(bonus)[0]);
   assert.equal(audio[1].messages[1].content,passages(opening)[0]);
 });
@@ -179,7 +182,7 @@ test("failed recordings can be retried but are rate limited",async()=>{
   assert.equal((await ask()).code,502);
 });
 
-function player(t) {
+function player(t,serverVoice="marin") {
   const elements={},cache=new Map(),storage=new Map(),requests=[],spoken=[];
   const el=id=>elements[id]??={
     hidden:id==="player",options:[{},{}],setAttribute(k,v){this[k]=v;},focus(){},
@@ -194,18 +197,18 @@ function player(t) {
   mock("document",{getElementById:el});
   mock("location",{href:"https://dexterbain.com/read/"});
   mock("localStorage",{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)});
-  mock("caches",{open:async()=>({match:k=>cache.get(k)?.clone(),put:(k,v)=>cache.set(k,v)})});
-  mock("speechSynthesis",{getVoices:()=>[{lang:"en-US"},{lang:"en-GB"}],
+  mock("caches",{open:async name=>({match:k=>cache.get(name+k)?.clone(),put:(k,v)=>cache.set(name+k,v)})});
+  mock("speechSynthesis",{getVoices:()=>[{lang:"en-US",name:"Female"},{lang:"en-GB",name:"Daniel"},{lang:"en-GB",name:"Serena"}],
     speak:line=>spoken.push(line),cancel(){},resume(){},pause(){},addEventListener(){}});
   mock("SpeechSynthesisUtterance",class { constructor(text){this.text=text;} });
   mock("addEventListener",()=>{});
   mock("fetch",async(_url,init)=>{
     requests.push(JSON.parse(init.body));
-    return new Response("mp3",{headers:{"Content-Type":"audio/mpeg"}});
+    return new Response("mp3",{headers:{"Content-Type":"audio/mpeg","X-Reader-Voice":serverVoice}});
   });
   const narrator=createNarrator("/api/read",opening,bonus);
   narrator.setChapter(opening,0);
-  return {el,narrator,requests,spoken};
+  return {el,narrator,requests,spoken,storage,cache};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test("player waits for Play, loads only one clip ahead, remembers time and reuses saved audio",async t=>{
@@ -253,6 +256,7 @@ test("older chapters can use a UK device voice without sending their text",async
   el("listen").onclick();
   await el("play").onclick();
   assert.equal(spoken[0].voice.lang,"en-GB");
+  assert.equal(spoken[0].voice.name,"Serena");
   assert.equal(requests.length,0);
   spoken[0].onend();
   assert.equal(el("audioState").textContent,"Chapter complete");
@@ -287,4 +291,27 @@ test("device voice can be chosen for a new chapter and stopped without an API ca
   spoken[0].onend();
   assert.equal(spoken.length,1);
   assert.equal(requests.length,0);
+});
+
+test("a new voice keeps the same passage without reusing the previous MP3 or its timing",async t=>{
+  const {el,requests,storage,cache,narrator}=player(t);
+  storage.set("rosemere.listen.v1.opening",JSON.stringify({part:2,offset:34}));
+  const clip="https://dexterbain.com/read/audio-cache/opening/2";
+  cache.set("rosemere-fable-v1"+clip,new Response("previous recording"));
+  el("listen").onclick();
+  await el("play").onclick();
+  assert.equal(requests[0].part,2);
+  assert.equal(el("recording").currentTime,0);
+  assert.ok(cache.has("rosemere-marin-v1"+clip));
+  narrator.close();
+});
+test("a stale server cannot play or save old recordings or switch voices",async t=>{
+  const {el,spoken,cache,narrator}=player(t,"fable");
+  el("listen").onclick();
+  await el("play").onclick();
+  assert.equal(el("voice").value,"recording");
+  assert.equal(el("audioState").textContent,"Tap Play to retry");
+  assert.equal(cache.size,0);
+  assert.equal(spoken.length,0);
+  narrator.close();
 });
