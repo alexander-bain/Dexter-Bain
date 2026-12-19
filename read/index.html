@@ -3,8 +3,8 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="../personal-access.js"></script>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script type="module" src="./reader.js?v=2"></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script type="module" src="./reader.js?v=3"></script>
 </head><body>
   <noscript>Turn on JavaScript to open the reader.</noscript>
   <section id="front" aria-label="Book cover">
@@ -43,7 +43,8 @@
     </article>
     <footer><div class="bar">
       <div class="reading"><progress max="100" value="0" id="progress" aria-label="Chapter progress"></progress><span id="percent">0% read</span></div>
-      <button id="next" class="primary"><svg aria-hidden="true" class="feather" viewBox="0 0 24 24"><path d="M3 21 16 8M6 18v-5L15 4a4.2 4.2 0 0 1 6 6L17 14h-4l1.5 2.5L13 18H6Z"/></svg> Next Chapter</button>
+      <button id="change" class="secondary"><svg aria-hidden="true" class="feather" viewBox="0 0 24 24"><path d="M3 21 16 8M6 18v-5L15 4a4.2 4.2 0 0 1 6 6L17 14h-4l1.5 2.5L13 18H6Z"/></svg> Change story</button>
+      <button id="next" class="primary"><svg aria-hidden="true" class="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4.5v15q6-1.5 10 1.5 4-3 10-1.5v-15Q16 3 12 6Zm0 0v15"/></svg> Next Chapter</button>
     </div></footer>
   </main>
   <dialog id="library" aria-labelledby="chapters-title"><section class="panel">
@@ -60,19 +61,19 @@
   <dialog id="write" aria-labelledby="compose-title"><section class="panel">
     <div id="editor">
       <p class="eyebrow" id="which"></p>
-      <h3 id="compose-title">What happens next?</h3>
-      <p id="guide" class="hint">Add an idea for the story, or leave it blank for a surprise.</p>
+      <h3 id="compose-title">What should happen next?</h3>
+      <p id="guide" class="hint">Give the next chapter a new direction. Writing your version takes a little time.</p>
       <form id="form">
         <textarea id="idea" rows="4" maxlength="900" aria-label="Your idea (optional)" placeholder="Maybe Henry has a secret of his own…"></textarea>
         <div class="actions">
           <button type="button" id="cancel" class="link">Cancel</button>
-          <button type="submit" id="create" class="primary"><svg aria-hidden="true" class="feather" viewBox="0 0 24 24"><path d="M3 21 16 8M6 18v-5L15 4a4.2 4.2 0 0 1 6 6L17 14h-4l1.5 2.5L13 18H6Z"/></svg> <span id="action">Surprise me</span></button>
+          <button type="submit" id="create" class="primary"><svg aria-hidden="true" class="feather" viewBox="0 0 24 24"><path d="M3 21 16 8M6 18v-5L15 4a4.2 4.2 0 0 1 6 6L17 14h-4l1.5 2.5L13 18H6Z"/></svg> <span id="action">Write chapter</span></button>
         </div>
       </form>
       <p role="alert" id="problem" hidden></p>
       <button type="button" class="secondary" style="margin-top:1rem" id="alternate" hidden>Read the bonus chapter offline</button>
     </div>
-    <div id="busy" role="status" hidden><svg aria-hidden="true" class="feather" viewBox="0 0 24 24"><path d="M3 21 16 8M6 18v-5L15 4a4.2 4.2 0 0 1 6 6L17 14h-4l1.5 2.5L13 18H6Z"/></svg><h3>Writing your chapter…</h3><p class="hint">You can keep reading while it’s being written.</p><button class="secondary" id="return" style="margin-top:1.4rem">Keep reading</button></div>
+    <div id="busy" role="status" hidden><svg aria-hidden="true" class="feather" viewBox="0 0 24 24"><path d="M3 21 16 8M6 18v-5L15 4a4.2 4.2 0 0 1 6 6L17 14h-4l1.5 2.5L13 18H6Z"/></svg><h3 id="busyTitle">Finishing your chapter…</h3><p class="hint">You can keep reading while it’s being written.</p><button class="secondary" id="return" style="margin-top:1.4rem">Keep reading</button></div>
   </section></dialog>
   <div id="message" role="status"></div>
 </body>

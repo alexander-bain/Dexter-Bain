@@ -1,4 +1,4 @@
-import {opening,bonus} from "./story.js?v=2";
+import {opening,bonus} from "./story.js?v=3";
 
 function reader(opening, bonus, icons) {
   const $ = id => document.getElementById(id);
@@ -8,8 +8,8 @@ function reader(opening, bonus, icons) {
   function label(n) {
     return "Chapter "+(words[n] || (n<100 ? tens[Math.floor(n/10)]+(n%10?"-"+words[n%10]:"") : n));
   }
-  const book={chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:"",opened:false};
-  let blocked=false, writing=false, error="", toastTimer, progressTimer, restoring=false;
+  const book={chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:"",opened:false,ahead:null};
+  let blocked=false, preparing=null, waiting=null, error="", toastTimer, progressTimer, restoring=false;
   function message(text) {
     $("message").textContent=text;
     clearTimeout(toastTimer);
@@ -29,6 +29,11 @@ function reader(opening, bonus, icons) {
         Number.isInteger(s.active) && s.active>=0 && s.active<=s.chapters.length) {
       Object.assign(book,s);
       book.marks ||= {};
+      // Only replace the short, bundled edition of The First Book.
+      const old=book.chapters[0];
+      if(old?.title===bonus.title && old.body.length===3178 && old.body.startsWith("I shut the book on Henry’s nose.")
+        && old.body.endsWith("how much of that photograph have you worked out?”")) book.chapters[0]=bonus;
+      if(book.ahead?.number!==book.chapters.length+2 || !valid(book.ahead?.chapter)) book.ahead=null;
       // Keep older chapters and their continuity notes in the same setting.
       for(const saved of book.chapters){
         for(const field of ["title","body","memory"]){
@@ -108,6 +113,8 @@ function reader(opening, bonus, icons) {
     }
     mark();
     restore(position);
+    $("change").hidden=index!==latest();
+    prepareAhead();
     if(position==="start") $("title").focus({preventScroll:true});
   }
   function showFront(){
@@ -184,66 +191,115 @@ function reader(opening, bonus, icons) {
   for(const [key,value] of [["plus",1],["minus",-1],["reset",0]]){
     $(key).onclick=()=>{book.step=value?book.step+value:0;appearance();restore(book.position);save()};
   }
-  function editor(){
+  function valid(c){
+    return c && ["title","body","memory"].every(k=>typeof c[k]==="string" && c[k].trim());
+  }
+  function showWriter(){
     const withIdea=!!book.draft.trim();
     $("which").textContent=label(latest()+2);
-    $("editor").hidden=writing;
-    $("busy").hidden=!writing;
-
+    $("editor").hidden=!!waiting;
+    $("busy").hidden=!waiting;
+    $("busyTitle").textContent=waiting?.guided?"Writing your version…":"Finishing your chapter…";
     $("idea").placeholder=latest()===0?"Maybe Henry has a secret of his own…":"I’d love to see…";
-    $("action").textContent=withIdea?"Write chapter":"Surprise me";
+    $("action").textContent=withIdea?"Write chapter":error?"Try again":"Next Chapter";
     $("problem").hidden=!error;
     $("problem").textContent=error;
     $("alternate").hidden=!error || latest()!==0;
+    if(!$("write").open)$("write").showModal();
   }
-  function append(c){
+  function accept(c){
+    if($("write").open)$("write").close();
+    book.ahead=null;
+    preparing=null;
     book.chapters.push(c);
     book.draft="";$("idea").value="";
+    book.position=0;
     error="";
-    if($("write").open){
-      $("write").close();
-      render(latest());
-    }else{
-      message(label(latest()+1)+" is ready in Chapters.");
-    }
+    render(latest());
     save();
   }
-  $("next").onclick=()=>{
-    if(book.active<latest()) return render(book.active+1);
-    editor();
-    $("write").showModal();
+  async function requestChapter(idea){
+    try{
+      const response=await fetch(endpoint+"/chapter",{
+        credentials:"omit",
+        method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({number:latest()+2,idea,last:chapter(latest())}),
+        signal:AbortSignal.timeout(195000)
+      });
+      const data=await response.json();
+      if(!response.ok)return {error:data.error || "Please try again."};
+      if(!valid(data))throw new Error("Incomplete");
+      return {chapter:data};
+    }catch{
+      return {error:"Couldn’t connect to the writer. Check your connection and try again."};
+    }
+  }
+  // A draft stays separate from the chapter list. Only opening it starts the following one.
+  function prepareAhead(){
+    if(!book.opened || book.active!==latest() || book.ahead || preparing ||
+       waiting?.guided || document.visibilityState==="hidden")return;
+    const index=latest();
+    const job={index};
+    preparing=job;
+    job.task=requestChapter("").then(result=>{
+      if(preparing===job && index===latest() && !book.ahead && result.chapter){
+        book.ahead={number:index+2,chapter:result.chapter};
+        save();
+      }
+      return result;
+    });
+  }
+  async function finish(task,guided){
+    const job={guided};
+    waiting=job;
+    error="";
+    showWriter();
+    const result=await task;
+    if(waiting!==job)return;
+    waiting=null;
+    if(!result.chapter){
+      if(!guided)preparing=null;
+      error=result.error;
+      if($("write").open)showWriter();
+      else if(guided)message("Your idea is saved. Use Change story to try again.");
+      return;
+    }
+    if(guided){
+      preparing=null;
+      book.ahead={number:latest()+2,chapter:result.chapter};
+      book.draft="";$("idea").value="";
+      save();
+    }
+    if($("write").open)accept(result.chapter);
+  }
+  function nextChapter(){
+    if(book.active<latest())return render(book.active+1);
+    if(waiting)return showWriter();
+    if(book.ahead)return accept(book.ahead.chapter);
+    prepareAhead();
+    if(preparing)return finish(preparing.task,false);
+  }
+  $("next").onclick=nextChapter;
+  $("change").onclick=()=>{
+    if(waiting && !waiting.guided)waiting=null;
+    showWriter();
   };
   $("cancel").onclick=$("return").onclick=()=>$("write").close();
-  $("alternate").onclick=()=>append(bonus);
+  $("alternate").onclick=()=>accept(bonus);
   $("idea").value=book.draft;
   $("idea").oninput=()=>{
     book.draft=$("idea").value;
     error="";
-    editor(); save();
+    showWriter();save();
   };
   $("form").onsubmit=async e=>{
     e.preventDefault();
-    if(writing || book.active!==latest())return;
+    if(waiting || book.active!==latest())return;
     const idea=book.draft.trim();
-    const last=chapter(latest());
-    writing=true;error="";editor();
-    try {
-      const response=await fetch(endpoint+"/chapter",{
-        credentials:"omit",
-        method:"POST", headers:{"content-type":"application/json"},
-        body:JSON.stringify({number:latest()+2,idea,last}),signal:AbortSignal.timeout(150000)
-      });
-      const data=await response.json();
-      if(!response.ok){error=data.error || "Please try again.";return;}
-      if(!data?.title || !data?.body || !data?.memory)throw new Error("Incomplete");
-      append(data);
-    } catch {
-      error="Couldn’t connect to the writer. Check your connection and try again.";
-    } finally {
-      writing=false;editor();
-      if(error && !$("write").open)message("Chapter paused. Your idea is saved under Next Chapter.");
-    }
+    if(!idea)return nextChapter();
+    return finish(requestChapter(idea),true);
   };
+  document.addEventListener?.("visibilitychange",prepareAhead);
   addEventListener("scroll",progress,{passive:true});
   addEventListener("resize",()=>{appearance();progress()});
   addEventListener("pagehide",save);
@@ -255,7 +311,6 @@ function reader(opening, bonus, icons) {
 
 const endpoint = "https://dexter-bain.onrender.com/api/read";
 function startReader(){
-  fetch(endpoint+"/status",{credentials:"omit",cache:"no-store"}).catch(()=>{});
   reader(opening,bonus,{
     flag:document.querySelector("#bookmark svg").outerHTML,
     close:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>'

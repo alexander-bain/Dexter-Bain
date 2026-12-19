@@ -3,6 +3,17 @@ import test from "node:test";
 import {registerReadRoutes} from "../read-api.js";
 import {opening, bonus} from "../read/story.js";
 
+function modelReply(chapter) {
+  const {title,body,memory}=chapter;
+  const paragraphs=body.split("\n\n");
+  const step=Math.ceil(paragraphs.length/4);
+  const data={title,memory};
+  for(let i=0;i<4;i++)data["scene"+(i+1)]=paragraphs.slice(step*i,step*(i+1)).join("\n\n");
+  return {ok:true,json:async()=>({status:"completed",output:[{type:"message",content:[
+    {type:"output_text",text:JSON.stringify(data)}
+  ]}]})};
+}
+
 function setup(options = {}) {
   const calls = [];
   const routes = {};
@@ -16,9 +27,9 @@ function setup(options = {}) {
       assert.equal(body.store,false);
       assert.match(body.instructions,/Queen of England/);
       calls.push(JSON.parse(body.input));
-      return {ok:true,json:async()=>({status:"completed",output:[{type:"message",content:[
-        {type:"output_text",text:JSON.stringify(bonus)}
-      ]}]})};
+      assert.ok(body.max_output_tokens >= 5000);
+      assert.match(body.instructions,/1,800–2,100/);
+      return modelReply(bonus);
     },
     ...options
   });
@@ -82,4 +93,31 @@ test("duplicate requests and hourly limits are checked before generation",async(
   assert.equal(calls.length,15);
   clock+=3600001;
   assert.equal((await ask()).code,200);
+});
+
+test("both written chapters are roughly triple the original length",()=>{
+  for(const c of [opening,bonus]){
+    const n=c.body.split(/\s+/).length;
+    assert.ok(n>1700 && n<2050);
+  }
+});
+test("a short model draft gets one expansion before being shown",async()=>{
+  let count=0;
+  const {chapter}=setup({request:async(_url,request)=>{
+    count++;
+    if(count===1)return modelReply({...bonus,body:"Short.\n\nOld.\n\nShort.\n\nEnd."});
+    const input=JSON.parse(JSON.parse(request.body).input);
+    assert.equal(input.revision.wordCount,4);
+    return modelReply(bonus);
+  }});
+  const result=await chapter({number:2,idea:""});
+  assert.equal(result.code,200);
+  assert.equal(result.data.body,bonus.body);
+  assert.equal(count,2);
+});
+test("a requested change can run alongside the background draft",async()=>{
+  const {chapter,calls}=setup();
+  const results=await Promise.all([chapter({number:2,idea:""}),chapter({number:2,idea:"A secret passage."})]);
+  assert.deepEqual(results.map(r=>r.code),[200,200]);
+  assert.equal(calls.length,2);
 });
