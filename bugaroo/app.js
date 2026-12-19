@@ -32,6 +32,7 @@ let pollFailures = 0;
 let reportRendered = false;
 let reportJobId = "";
 let displayedImprovements = [];
+let lastActivityTitle = "";
 
 const stepEstimates = {
   open_site: 150,
@@ -41,17 +42,61 @@ const stepEstimates = {
   write_report: 18,
 };
 
-const stepReasons = {
-  map_site: "The site opened and Bugaroo can map its purpose and navigation.",
-  test_journeys: "The site map is clear, so its main visitor journeys are being tested.",
-  stress_test: "The main loop is covered and only edge cases remain.",
-  write_report: "Testing is complete and the report is being assembled.",
-};
-
 function normalizeUrl(value) {
   const trimmed = value.trim();
   if (!trimmed) return "";
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+function websiteLabel() {
+  try {
+    return new URL(normalizeUrl(urlInput.value)).hostname.replace(/^www\./i, "") || "this website";
+  } catch {
+    return "this website";
+  }
+}
+
+function cleanActivityTitle(value) {
+  return String(value || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .slice(0, 120);
+}
+
+function activityAdjustmentReason(title) {
+  const site = websiteLabel();
+  const detail = cleanActivityTitle(title);
+  if (!detail || /^testing (the )?website$/i.test(detail)) {
+    return `${site} revealed another interaction that needs checking.`;
+  }
+  return `${site} revealed another interaction: “${detail}.”`;
+}
+
+function stageAdjustmentReason(step, delta) {
+  const site = websiteLabel();
+  const added = delta > 0;
+  const reasons = {
+    map_site: added
+      ? `${site} has more navigation to map than the first estimate allowed.`
+      : `${site} opened quickly, so setup finished sooner than expected.`,
+    test_journeys: added
+      ? `${site} has more main visitor paths than the first map showed.`
+      : `${site}’s main visitor paths were mapped faster than expected.`,
+    stress_test: added
+      ? `${site} has more interactions that need edge-case checks.`
+      : `${site}’s main journeys finished sooner, leaving fewer edge cases to check.`,
+    write_report: added
+      ? `${site} produced more findings to organize into the report.`
+      : `Bugaroo finished checking ${site} sooner than expected and can write the report now.`,
+  };
+  return reasons[step] || `Bugaroo updated the estimate for ${site}.`;
+}
+
+function extensionReason() {
+  const detail = cleanActivityTitle(lastActivityTitle);
+  if (detail) return `${websiteLabel()} is still responding while Bugaroo checks “${detail}.”`;
+  return `${websiteLabel()} is still responding, so Bugaroo needs a little more time.`;
 }
 
 function createJobId() {
@@ -166,7 +211,8 @@ function adjustCountdown(targetSeconds, reason) {
   if (!countdownDeadline) return;
   const before = remainingSeconds();
   countdownDeadline = Date.now() + targetSeconds * 1000;
-  announceAdjustment(targetSeconds - before, reason);
+  const delta = targetSeconds - before;
+  announceAdjustment(delta, typeof reason === "function" ? reason(delta) : reason);
   renderCountdown();
 }
 
@@ -181,6 +227,7 @@ function startCountdown() {
   clearInterval(countdownTimer);
   playtestRunning = true;
   activityCount = 0;
+  lastActivityTitle = "";
   currentStep = "open_site";
   countdownDeadline = Date.now() + stepEstimates.open_site * 1000;
   etaChange.classList.remove("time-added", "time-removed");
@@ -189,7 +236,7 @@ function startCountdown() {
   countdownTimer = setInterval(() => {
     if (!playtestRunning) return;
     if (remainingSeconds() <= 0) {
-      addCountdown(30, "The browser is still working, so the estimate has been extended.");
+      addCountdown(30, extensionReason());
     } else {
       renderCountdown();
     }
@@ -227,7 +274,7 @@ function setStep(step, complete = false) {
   const changed = step !== currentStep;
   currentStep = step;
   if (!complete && changed && countdownDeadline && stepEstimates[step]) {
-    adjustCountdown(stepEstimates[step], stepReasons[step] || "The estimate changed with the website test stage.");
+    adjustCountdown(stepEstimates[step], (delta) => stageAdjustmentReason(step, delta));
   }
   const activeIndex = steps.indexOf(step);
   document.querySelectorAll("#progress-list li").forEach((item, index) => {
@@ -409,8 +456,9 @@ function handleUpdate(update) {
     activity.textContent = update.message;
   } else if (update.type === "activity") {
     activityCount += 1;
+    lastActivityTitle = update.title;
     if (activityCount % 4 === 0 && currentStep !== "write_report") {
-      addCountdown(20, "Bugaroo found more interactions worth checking.");
+      addCountdown(20, activityAdjustmentReason(update.title));
     }
     activity.textContent = update.title;
     if (update.screenshot) {
