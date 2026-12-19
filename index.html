@@ -446,28 +446,6 @@
       line-height: 1.45;
     }
 
-    .password-form {
-      display: flex;
-      gap: 9px;
-    }
-
-    .password-input {
-      min-width: 0;
-      flex: 1;
-      min-height: 50px;
-      padding: 0 15px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 15px;
-      outline: 0;
-      background: rgba(5, 4, 17, 0.72);
-      color: var(--ink);
-    }
-
-    .password-input:focus {
-      border-color: var(--purple);
-      box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.16);
-    }
-
     .unlock-button,
     .lock-button {
       border: 0;
@@ -568,9 +546,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .password-form {
-        flex-direction: column;
-      }
+
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -838,12 +814,8 @@
     <section class="personal-gate" id="personalGate" hidden>
       <div class="gate-icon" aria-hidden="true">🔒</div>
       <h2>Part 2 is private.</h2>
-      <p>Enter the password to open Dexter's personal apps.</p>
-      <form class="password-form" id="passwordForm">
-        <label class="sr-only" for="personalPassword">Password</label>
-        <input class="password-input" id="personalPassword" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" spellcheck="false" />
-        <button class="unlock-button" type="submit">Unlock</button>
-      </form>
+      <p>Use the Personal sign-in to open your apps.</p>
+      <button class="unlock-button" type="button" id="openPersonal">Sign in</button>
       <p class="password-message" id="passwordMessage" role="status" aria-live="polite"></p>
     </section>
 
@@ -856,6 +828,12 @@
         <button class="lock-button" id="lockPersonal" type="button">Lock again 🔒</button>
       </div>
       <div class="app-grid personal-grid">
+        <article class="app-card">
+          <a class="app-link" href="drum/">
+            <span class="app-icon app-icon-art" style="background-image:url('drum/icon.svg')" aria-hidden="true"></span>
+            <span class="app-name">Drumroom</span>
+          </a>
+        </article>
         <article class="app-card">
           <a class="app-link" href="memories/">
             <span class="app-icon sheet-three" style="--x:0%;--y:100%" aria-hidden="true"></span>
@@ -938,8 +916,7 @@
     const gamesArea = document.querySelector("#gamesArea");
     const personalGate = document.querySelector("#personalGate");
     const personalArea = document.querySelector("#personalArea");
-    const passwordForm = document.querySelector("#passwordForm");
-    const passwordInput = document.querySelector("#personalPassword");
+    const openPersonal = document.querySelector("#openPersonal");
     const passwordMessage = document.querySelector("#passwordMessage");
     const lockPersonal = document.querySelector("#lockPersonal");
     let personalUnlocked = false;
@@ -988,7 +965,7 @@
       personalTabStatus.textContent = personalUnlocked ? "Unlocked for this visit" : "Password required";
 
       if (showPersonal && !personalUnlocked) {
-        window.setTimeout(() => passwordInput.focus(), 0);
+        requestPersonalAccess();
       }
     }
 
@@ -997,28 +974,42 @@
     gamesTab.addEventListener("click", () => showPart("games"));
     personalTab.addEventListener("click", () => showPart("personal"));
 
-    passwordForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      if (passwordInput.value === "Cena") {
-        personalUnlocked = true;
-        rememberPersonalAccess(true);
-        passwordInput.value = "";
-        passwordInput.removeAttribute("aria-invalid");
-        passwordMessage.textContent = "";
-        showPart("personal");
-        return;
-      }
-
-      passwordInput.setAttribute("aria-invalid", "true");
-      passwordMessage.textContent = "That password is not correct. Try again.";
-      passwordInput.select();
-    });
-
-    passwordInput.addEventListener("input", () => {
-      passwordInput.removeAttribute("aria-invalid");
+    // The same sign-in used by the individual apps owns password handling.
+    function requestPersonalAccess() {
+      if (openPersonal.disabled || personalUnlocked) return;
+      openPersonal.disabled = true;
       passwordMessage.textContent = "";
-    });
+      const script = document.createElement("script");
+      script.src = "personal-access.js";
+      function failed() {
+        openPersonal.disabled = false;
+        script.remove();
+        passwordMessage.textContent = "Sign-in could not load. Try again.";
+      }
+      function unlocked() {
+        openPersonal.disabled = false;
+        script.remove();
+        personalUnlocked = true;
+        if (!personalGate.hidden) showPart("personal");
+      }
+      script.onerror = failed;
+      script.onload = () => {
+        // If another app has already unlocked this tab the gate exits immediately.
+        try {
+          if (sessionStorage.getItem("dexter-personal-unlocked") === "yes") return unlocked();
+        } catch {}
+        const root = document.documentElement;
+        if (!root.classList.contains("personal-access-locked")) return failed();
+        const watcher = new MutationObserver(() => {
+          if (root.classList.contains("personal-access-locked")) return;
+          watcher.disconnect();
+          unlocked();
+        });
+        watcher.observe(root, {attributes:true, attributeFilter:["class"]});
+      };
+      document.head.appendChild(script);
+    }
+    openPersonal.addEventListener("click", requestPersonalAccess);
 
     lockPersonal.addEventListener("click", () => {
       personalUnlocked = false;
@@ -1026,7 +1017,7 @@
       showPart("personal");
     });
 
-    showPart("games");
+    showPart(location.hash === "#personal" ? "personal" : "games");
   </script>
 </body>
 </html>

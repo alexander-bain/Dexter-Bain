@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f1">
+  <title>Drumroom · Snare practice</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script src="../personal-access.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><img src="icon.svg" width="40" height="40" alt="">Drumroom</div>
+    <nav aria-label="Drumroom">
+      <button id="practiceTab" aria-pressed="true"><i data-icon="music"></i>Practice</button>
+      <button id="progressTab" aria-pressed="false"><i data-icon="graph"></i>Progress</button>
+    </nav>
+    <div class="account"><button id="streak" title="See your streak"><i data-icon="flame"></i><span id="days">0-day streak</span></button>
+    <a aria-label="Back to Personal" title="Back to Personal" href="../#personal"><i data-icon="home"></i></a></div>
+  </div>
+</header>
+<main class="wrap">
+  <p id="warning" role="alert" hidden></p>
+  <div id="practice">
+    <section class="hero">
+      <img class="poster" src="snare.svg" alt="">
+      <div class="intro">
+        <div class="eyebrow">
+          <label class="level"><i data-icon="bars"></i><span id="levelName">Level 1</span><i data-icon="down"></i>
+            <select aria-label="Choose practice level" id="level"></select>
+          </label>
+          <span id="topic">Quarter notes</span>
+        </div>
+        <h1 id="title">Steady Hands</h1>
+        <p id="tip"></p>
+        <div class="actions">
+          <button id="shuffle"><i data-icon="shuffle"></i>Different notes</button>
+          <button id="learn"><i data-icon="help"></i>I don’t know these notes</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="paper" id="player" aria-label="Drum exercise">
+      <div class="tools">
+        <h2 id="sheetTitle">Sheet music</h2>
+        <button id="listen" class="tint"><i data-icon="sound"></i><span>Listen</span></button>
+        <div class="settings">
+          <div class="tempo">
+            <button aria-label="Slower by 5 BPM" id="slower"><i data-icon="minus"></i></button>
+            <label><input type="number" min="40" max="160" step="1" id="bpm" value="80" aria-label="Beats per minute"> BPM</label>
+            <button aria-label="Faster by 5 BPM" id="faster"><i data-icon="plus"></i></button>
+          </div>
+          <button id="options" aria-label="Session settings" title="Session settings"><i data-icon="sliders"></i></button>
+        </div>
+      </div>
+      <div id="sheet" aria-label="Four bars of snare drum notation"></div>
+      <div class="padrow">
+        <div class="pads" id="pads">
+          <button id="L" class="pad" aria-label="Left hand F"><kbd>F</kbd> Left hand</button>
+          <button id="R" class="pad" aria-label="Right hand J"><kbd>J</kbd> Right hand</button>
+        </div>
+        <span id="micHint" hidden>Play on one drum. Only timing is scored.</span>
+        <div class="meter" id="meter" aria-live="polite"></div>
+        <label class="click"><i data-icon="metro"></i>Metronome<input id="click" type="checkbox" role="switch" checked></label>
+      </div>
+      <div class="transport">
+        <div class="modes" role="group" aria-label="Playing mode">
+          <button id="padsMode" aria-pressed="true"><i data-icon="keyboard"></i>Keys / Tap</button>
+          <button id="micMode" aria-pressed="false"><i data-icon="mic"></i>Microphone</button>
+        </div>
+        <button id="start" class="primary"><i data-icon="play"></i><span>Start session</span></button>
+      </div>
+      <div id="track"><div></div></div>
+    </section>
+    <p id="message" role="status"></p>
+    <section class="week" aria-label="Practice this week">
+      <div><h2>This week</h2><p id="weekLabel"></p></div>
+      <div id="calendar"></div>
+      <button id="viewProgress">View progress <i data-icon="right"></i></button>
+    </section>
+  </div>
+
+  <section id="progress" hidden>
+    <div class="progressHead"><h1>Your progress</h1><button class="primary" id="back">Practice <i data-icon="right"></i></button></div>
+    <div class="stats">
+      <div>Day streak<strong id="current"></strong></div>
+      <div>Best streak<strong id="best"></strong></div>
+      <div>Sessions<strong id="total"></strong></div>
+      <div>Last 5 average<strong id="average"></strong></div>
+    </div>
+    <section class="coach">
+      <span class="eyebrow">Recommended practice</span>
+      <h2 id="recommend"></h2><p id="advice"></p>
+      <button class="tint" id="suggested">Play these notes <i data-icon="right"></i></button>
+    </section>
+    <div class="paper history">
+      <h2>Recent sessions</h2>
+      <div id="history"></div>
+    </div>
+    <p class="fine">Your history stays in this browser. The microphone checks rhythm only. Keys and taps also check sticking.</p>
+  </section>
+</main>
+<dialog id="setup">
+  <form method="dialog"><button class="close" aria-label="Close settings"><i data-icon="close"></i></button></form>
+  <h2>Session settings</h2>
+  <label class="option">Play the sheet
+    <select id="loops"><option value="1">Once · 4 bars</option><option value="2">Twice · 8 bars</option><option value="4">4 times · 16 bars</option><option value="8">8 times · 32 bars</option></select>
+  </label>
+  <p>Start after four clicks. Press F with your left hand and J with your right, or tap the hand buttons.</p>
+  <p>To play real drums, choose Microphone. Use headphones for the click or follow the moving line in silence.</p>
+  <p>Only timing and hit counts go to the AI coach. No audio leaves your device.</p>
+  <form method="dialog"><button class="primary">Done</button></form>
+</dialog>
+<dialog id="lesson">
+  <form method="dialog"><button class="close" aria-label="Close lesson"><i data-icon="close"></i></button></form>
+  <span class="eyebrow">Quick lesson</span>
+  <h2>How to play this sheet</h2>
+  <p>Each note is one hit. R means right hand and L means left. The space between two bar lines lasts four beats.</p>
+  <div id="examples"></div>
+  <p id="simpleHint"></p>
+  <button class="tint" id="slowListen"><i data-icon="sound"></i>Listen slowly</button>
+  <button class="primary" id="easier">Give me easier notes</button>
+</dialog>
+<dialog id="result">
+  <form method="dialog"><button class="close" aria-label="Close result"><i data-icon="close"></i></button></form>
+  <span class="eyebrow" id="resultStreak"></span>
+  <h2>Session complete</h2>
+  <div class="rating"><strong id="score"></strong><span>/10</span></div>
+  <div id="source" role="status"></div>
+  <div id="summary"></div>
+  <p id="feedback"></p><p id="nextStep"></p>
+  <button id="retry" class="tint" hidden>Retry AI score</button>
+  <div class="choice"><button id="again" class="outline">Play again</button><button class="primary" id="next">Next notes <i data-icon="right"></i></button></div>
+</dialog>
+</body></html>

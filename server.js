@@ -14,6 +14,7 @@ import { getDailyPlan, publicPlan } from "./math/curriculum.js";
 import { parseGeneratedSet, publicQuestion, scoreSubmission } from "./math/question-core.js";
 import { buildControlledQuestionSet } from "./math/question-bank.js";
 import { registerWordboardRoutes } from "./wordboard-api.js";
+import { registerDrumRoutes } from "./drum-api.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -95,6 +96,7 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 registerWordboardRoutes(app, { openai });
+registerDrumRoutes(app, { openai });
 
 // Utility: clamp a number
 function clamp(num, min, max) {
