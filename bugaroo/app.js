@@ -75,6 +75,12 @@ function activityAdjustmentReason(title) {
 
 function stageAdjustmentReason(step, delta) {
   const site = websiteLabel();
+  const detail = cleanActivityTitle(lastActivityTitle);
+  if (detail) {
+    return delta > 0
+      ? `Bugaroo needs more time on ${site} for “${detail}.”`
+      : `Bugaroo finished “${detail}” on ${site} faster than expected.`;
+  }
   const added = delta > 0;
   const reasons = {
     map_site: added

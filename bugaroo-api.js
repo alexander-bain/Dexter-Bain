@@ -75,6 +75,55 @@ function publicJob(job) {
   };
 }
 
+function storedJobSnapshot(job) {
+  return {
+    ...publicJob(job),
+    sessionId: job.sessionId || "",
+  };
+}
+
+function restoreStoredJob(value, expectedId) {
+  if (!value || typeof value !== "object" || value.id !== expectedId) return null;
+  if (!["running", "completed", "failed"].includes(value.status)) return null;
+  const updatedAt = finiteNumber(value.updatedAt);
+  if (!updatedAt || updatedAt < Date.now() - JOB_TTL_MS) return null;
+  return {
+    id: expectedId,
+    status: value.status,
+    url: text(value.url, "", 2048),
+    events: Array.isArray(value.events) ? value.events.slice(-200) : [],
+    report: value.report || null,
+    error: text(value.error),
+    sessionId: text(value.sessionId),
+    createdAt: finiteNumber(value.createdAt, updatedAt),
+    updatedAt,
+    saveQueue: Promise.resolve(),
+  };
+}
+
+async function findPlaytestJob(jobId, storage) {
+  const inMemory = playtestJobs.get(jobId);
+  if (inMemory) return inMemory;
+  if (typeof storage?.loadPlaytestJob !== "function") return null;
+  try {
+    const restored = restoreStoredJob(await storage.loadPlaytestJob(jobId), jobId);
+    if (restored) playtestJobs.set(jobId, restored);
+    return restored;
+  } catch {
+    return null;
+  }
+}
+
+function queuePlaytestJobSave(job, storage) {
+  if (typeof storage?.savePlaytestJob !== "function") return Promise.resolve(false);
+  const snapshot = JSON.parse(JSON.stringify(storedJobSnapshot(job)));
+  job.saveQueue = (job.saveQueue || Promise.resolve())
+    .catch(() => false)
+    .then(() => storage.savePlaytestJob(snapshot))
+    .catch(() => false);
+  return job.saveQueue;
+}
+
 function text(value, fallback = "", limit = 4000) {
   if (typeof value !== "string") return fallback;
   return value.trim().slice(0, limit) || fallback;
@@ -469,13 +518,13 @@ Return only the requested JSON report.`;
 }
 
 export function registerBugarooRoutes(app, storage = {}) {
-  app.get("/api/bugaroo/jobs/:jobId", (req, res) => {
+  app.get("/api/bugaroo/jobs/:jobId", async (req, res) => {
     res.set("X-Bugaroo-Advice-Model", "curated-v1");
     if (!checkOrigin(req)) return res.status(403).send("This website test must be viewed on dexterbain.com.");
     cleanPlaytestJobs();
     const jobId = String(req.params?.jobId || "").toLowerCase();
     if (!JOB_ID_PATTERN.test(jobId)) return res.status(400).send("The playtest job ID is invalid.");
-    const job = playtestJobs.get(jobId);
+    const job = await findPlaytestJob(jobId, storage);
     if (!job) return res.status(404).send("Website test job not found.");
     res.set("Cache-Control", "no-store");
     return res.json(publicJob(job));
@@ -490,7 +539,7 @@ export function registerBugarooRoutes(app, storage = {}) {
     if (!JOB_ID_PATTERN.test(jobId) || !Number.isInteger(improvementIndex) || improvementIndex < 0 || improvementIndex > 9 || !Number.isInteger(score) || score < 1 || score > 5) {
       return res.status(400).send("Choose a rating from 1 to 5.");
     }
-    const job = playtestJobs.get(jobId);
+    const job = await findPlaytestJob(jobId, storage);
     if (!job || job.status !== "completed" || !job.report?.improvements?.[improvementIndex]) {
       return res.status(404).send("That advice is no longer available to rate.");
     }
@@ -530,26 +579,16 @@ export function registerBugarooRoutes(app, storage = {}) {
       events: [],
       report: null,
       error: "",
+      sessionId: "",
       createdAt: now,
       updatedAt: now,
+      saveQueue: Promise.resolve(),
     };
     playtestJobs.set(jobId, job);
     activePlaytests += 1;
     let sessionId = "";
     let streamAbort;
     const startedAt = Date.now();
-    let responseClosed = false;
-    res.on("close", () => {
-      responseClosed = true;
-    });
-    res.status(200);
-    res.set({
-      "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Cache-Control": "no-store, no-transform",
-      "X-Content-Type-Options": "nosniff",
-      "X-Bugaroo-Job-ID": jobId,
-    });
-    res.flushHeaders?.();
     const emit = (value) => {
       const saved = storedEvent(value);
       job.events.push(saved);
@@ -561,13 +600,25 @@ export function registerBugarooRoutes(app, storage = {}) {
         job.status = "failed";
         job.error = value.message;
       }
-      if (!responseClosed && !res.writableEnded) res.write(`${JSON.stringify(value)}\n`);
+      queuePlaytestJobSave(job, storage);
     };
 
-    try {
+    const acceptedEvent = { type: "job", jobId };
+    emit(acceptedEvent);
+    await job.saveQueue;
+    res.status(202);
+    res.set({
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Content-Type-Options": "nosniff",
+      "X-Bugaroo-Job-ID": jobId,
+    });
+    res.end(`${JSON.stringify(acceptedEvent)}\n`);
+
+    void (async () => {
+      try {
       const apiKey = process.env.OPENAI_API_KEY;
       const ratingGuidancePromise = feedbackPromptGuidance(storage, clientFeedback);
-      emit({ type: "job", jobId });
       emit({ type: "status", step: "open_site", message: "Opening the website in a protected browser…" });
       const sessionResponse = await agentRequest(apiKey, "/agents/sessions", {
         method: "POST",
@@ -588,6 +639,8 @@ export function registerBugarooRoutes(app, storage = {}) {
       const session = await sessionResponse.json();
       if (!session.id) throw new Error("The hosted browser session did not return an ID.");
       sessionId = session.id;
+      job.sessionId = sessionId;
+      queuePlaytestJobSave(job, storage);
       streamAbort = new AbortController();
       const eventResponse = await agentRequest(apiKey, `/agents/sessions/${session.id}/events`, {
         headers: { Accept: "text/event-stream" },
@@ -679,19 +732,22 @@ export function registerBugarooRoutes(app, storage = {}) {
       const rawReport = parseJsonOutput(outputText);
       const elapsedSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
       emit({ type: "result", report: normalizeReport(rawReport, target, activityCount, elapsedSeconds) });
-    } catch (error) {
-      emit({ type: "error", message: safeError(error) });
-    } finally {
-      activePlaytests = Math.max(0, activePlaytests - 1);
-      try { streamAbort?.abort(); } catch { /* already closed */ }
-      if (sessionId) {
-        try {
-          await agentRequest(process.env.OPENAI_API_KEY, `/agents/sessions/${sessionId}`, { method: "DELETE" });
-        } catch {
-          // Hosted cleanup also expires automatically.
+      } catch (error) {
+        emit({ type: "error", message: safeError(error) });
+      } finally {
+        activePlaytests = Math.max(0, activePlaytests - 1);
+        try { streamAbort?.abort(); } catch { /* already closed */ }
+        if (sessionId) {
+          try {
+            await agentRequest(process.env.OPENAI_API_KEY, `/agents/sessions/${sessionId}`, { method: "DELETE" });
+          } catch {
+            // Hosted cleanup also expires automatically.
+          }
         }
+        job.sessionId = "";
+        queuePlaytestJobSave(job, storage);
+        await job.saveQueue;
       }
-      if (!responseClosed && !res.writableEnded) res.end();
-    }
+    })();
   });
 }

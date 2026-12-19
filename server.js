@@ -21,6 +21,28 @@ app.set("trust proxy", 1);
 app.use(cors());
 app.use(bodyParser.json());
 registerBugarooRoutes(app, {
+  loadPlaytestJob: async (jobId) => {
+    await minigamesWriteQueue;
+    const data = await readMinigamesData();
+    const jobs = data.bugarooJobs && typeof data.bugarooJobs === "object" && !Array.isArray(data.bugarooJobs)
+      ? data.bugarooJobs
+      : {};
+    return jobs[jobId] || null;
+  },
+  savePlaytestJob: async (job) => updateMinigamesData((data) => {
+    const jobs = data.bugarooJobs && typeof data.bugarooJobs === "object" && !Array.isArray(data.bugarooJobs)
+      ? { ...data.bugarooJobs }
+      : {};
+    jobs[job.id] = job;
+    const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+    data.bugarooJobs = Object.fromEntries(
+      Object.entries(jobs)
+        .filter(([, savedJob]) => Number(savedJob?.updatedAt) >= cutoff)
+        .sort(([, left], [, right]) => Number(left.updatedAt) - Number(right.updatedAt))
+        .slice(-40)
+    );
+    return true;
+  }),
   loadFeedbackRatings: async () => {
     await minigamesWriteQueue;
     const data = await readMinigamesData();
