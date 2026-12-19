@@ -182,6 +182,16 @@ button { cursor: pointer; }
 .improvement-card > div:not(.improvement-top) strong { color: var(--cobalt); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
 .improvement-card > div:not(.improvement-top) span { font-size: .88rem; line-height: 1.45; }
 .improvement-card .improvement-check strong { color: var(--green); }
+.improvement-card > .simple-advice { padding: 13px 14px; border: 1px solid #d8d2f2; border-radius: 12px; background: var(--lavender); }
+.improvement-card > .simple-advice > strong { color: var(--raspberry); }
+.improvement-card > .simple-advice > span { color: var(--ink); font-size: .98rem; line-height: 1.5; }
+.advice-details { padding-top: 8px; border-top: 1px solid var(--line); }
+.advice-details summary { min-height: 42px; display: flex; align-items: center; color: var(--cobalt); cursor: pointer; font-size: .82rem; font-weight: 800; }
+.advice-details summary::marker { color: var(--raspberry); }
+.advice-details-body { display: grid; gap: 12px; padding: 4px 2px 8px 18px; }
+.advice-details-body > div { display: grid; gap: 3px; }
+.advice-details-body strong { color: var(--green); font-size: .7rem; letter-spacing: .07em; text-transform: uppercase; }
+.advice-details-body span { color: var(--muted); font-size: .88rem; line-height: 1.45; }
 .improvement-card > .advice-rating { margin-top: auto; gap: 8px; }
 .improvement-card > .advice-rating > strong { color: var(--raspberry); }
 .rating-buttons { display: grid; grid-template-columns: repeat(5, minmax(38px, 1fr)); gap: 7px; }

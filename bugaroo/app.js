@@ -337,9 +337,14 @@ function renderReport(report) {
             <article class="improvement-card">
               <div class="improvement-top"><span class="improvement-number">${String(index + 1).padStart(2, "0")}</span><span class="priority priority-${escapeHtml(improvement.priority)}">${escapeHtml(improvement.priority)}</span></div>
               <h4>${escapeHtml(improvement.title)}</h4>
-              <p>${escapeHtml(improvement.whyItHelps)}</p>
-              <div><strong>Do this</strong><span>${escapeHtml(improvement.suggestion)}</span></div>
-              <div class="improvement-check"><strong>Done when</strong><span>${escapeHtml(improvement.acceptanceCheck)}</span></div>
+              <div class="simple-advice"><strong>Tell the agent to</strong><span>${escapeHtml(improvement.suggestion)}</span></div>
+              <details class="advice-details">
+                <summary>Why this helps + how to check</summary>
+                <div class="advice-details-body">
+                  <div><strong>Why</strong><span>${escapeHtml(improvement.whyItHelps)}</span></div>
+                  <div><strong>Check it worked</strong><span>${escapeHtml(improvement.acceptanceCheck)}</span></div>
+                </div>
+              </details>
               <div class="advice-rating" data-rating-index="${index}">
                 <strong>Rate this advice</strong>
                 <div class="rating-buttons" role="group" aria-label="Rate ${escapeHtml(improvement.title)} from 1 to 5">
