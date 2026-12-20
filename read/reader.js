@@ -1,4 +1,4 @@
-import {opening,bonus} from "./story.js?v=5";
+import {opening,bonus} from "./story.js?v=6";
 import {installRestart} from "./restart.js?v=2";
 
 // Retire only this book’s old playback data. Reading progress and bookmarks stay in place.
