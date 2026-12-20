@@ -1,5 +1,5 @@
-import {opening,bonus} from "./story.js?v=4";
-import {installRestart} from "./restart.js?v=1";
+import {opening,bonus} from "./story.js?v=5";
+import {installRestart} from "./restart.js?v=2";
 
 // Retire only this book’s old playback data. Reading progress and bookmarks stay in place.
 async function clearOldPlayback() {
@@ -250,7 +250,7 @@ function reader(opening, bonus, icons) {
     $("editor").hidden=!!waiting;
     $("busy").hidden=!waiting;
     $("busyTitle").textContent=waiting?.guided?"Writing your version…":"Finishing your chapter…";
-    $("idea").placeholder=latest()===0?"Maybe Henry could do Nell a kindness…":"I’d love to see…";
+    $("idea").placeholder=latest()===0?"Maybe Henry could help Nell…":"I’d love to see…";
     $("action").textContent=withIdea?"Write chapter":error?"Try again":"Next Chapter";
     $("problem").hidden=!error;
     $("problem").textContent=error;

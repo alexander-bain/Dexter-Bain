@@ -32,7 +32,7 @@ export function installRestart(onRestart) {
   const countdown=[
     ["Are you sure?","Choosing “Yes, restart” permanently clears your saved story and takes you back to Chapter One."],
     ["ARE YOU ABSOLUTELY SURE?!","THIS IS INSANE! The toddlers have stormed Centre Court. The Queen is negotiating with a banana."],
-    ["Are you REALLY sure?","An emergency meeting has been called. The toddlers have seized the royal biscuit tin."],
+    ["Are you REALLY sure?","An emergency meeting has been called. The toddlers have seized the royal cookie tin."],
     ["Are you sure?","The Queen has put down her teacup. Even the toddler has stopped chewing."]
   ];
 

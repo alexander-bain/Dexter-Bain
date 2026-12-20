@@ -96,6 +96,16 @@ test("duplicate requests and hourly limits are checked before generation",async(
   assert.equal((await ask()).code,200);
 });
 
+test("both written chapters use accessible American wording and keep the English setting",()=>{
+  assert.match(opening.body,/Queen of England/);
+  assert.match(opening.body,/apartment above the library/);
+  assert.match(opening.body,/seven and six[\s\S]{1,170}seven shillings and sixpence/i);
+  assert.match(bonus.body,/Gran’s had breakfast/);
+  assert.match(bonus.body,/muddy green rain boots/);
+  for(const {body} of [opening,bonus]){
+    assert.doesNotMatch(body,/\b(mackintosh|wellies|loos?|car park|fortnight|practising|waistcoat)\b/i);
+  }
+});
 test("both written chapters are roughly triple the original length",()=>{
   for(const c of [opening,bonus]){
     const n=c.body.split(/\s+/).length;
@@ -133,8 +143,10 @@ test("the two summers shape a new story while a reader’s own idea stays in cha
   assert.equal(calls[1].idea,idea);
   assert.equal(calls[1].storyThread,undefined);
   for(const prompt of directions){
+    assert.match(prompt,/American English spelling/);
+    assert.match(prompt,/English setting/);
     assert.match(prompt,/friendship/);
-    assert.match(prompt,/dry humour/);
+    assert.match(prompt,/dry humor/);
     assert.match(prompt,/aristocratic society/);
     assert.match(prompt,/1968/);
   }
@@ -146,5 +158,6 @@ test("a saved story can continue its own history without repeating the opening p
   assert.equal(calls[0].storySoFar,last.memory);
   assert.deepEqual(calls[0].previousChapter,{title:last.title,body:last.body});
   assert.equal(calls[0].storyThread,undefined);
-  assert.match(directions[0],/honour that continuity/);
+  assert.match(directions[0],/honor that continuity/);
+  assert.match(directions[0],/American reader, even when earlier chapters use British wording/);
 });

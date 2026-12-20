@@ -10,21 +10,21 @@ She considered the hydrangea.
 
 “An unfortunate position for a flowerpot.”
 
-“Love fifteen.”
+“Love–fifteen,” I said. First point to me.
 
-She took a second ball from her pocket and served an ace down the middle.
+She took another ball from her pocket and served an ace down the middle.
 
 “Fifteen all,” she said sweetly.
 
-It was twenty-five past eight on Saturday, the twenty-third of June, 2018. I had forty minutes in which to beat the Queen before breakfast. I rather fancied my chances.
+It was 8:25 on the morning of Saturday, June 23, 2018. I had forty minutes to beat the Queen before breakfast. I liked my chances.
 
 ***
 
-Of the three hundred rooms at Rosemere Palace, the one I should most have liked to inherit was the little stretch of grass between the baseline and the yew hedge. In fine weather it had a view of the Thames, a few miles upriver from Windsor. Its furniture consisted of a bench, a green iron roller and, on Saturdays, the Queen.
+Of the three hundred rooms at Rosemere Palace, the one I most wanted to inherit was the strip of grass between the baseline and the yew hedge. On a clear day you could see the Thames winding its way toward Windsor. The furnishings were a bench, an iron lawn roller and, on Saturdays, the Queen.
 
-I was seventeen. My name was Eleanor Bennett, Nell at home, and I lived with my mother, the palace librarian, in a flat immediately above the section devoted to the geography of the British Isles. On winter nights the pipes knocked so loudly under my bed that Mother said there was trouble again in the Hebrides.
+My name was Eleanor Bennett, Nell at home. I was seventeen and lived with my mother, the palace librarian, in an apartment above the library. My bed was directly over the maps of Scotland. On winter nights, when the pipes knocked, Mother would sigh and say there was trouble in the Highlands again.
 
-Our matches had begun two summers earlier, when a visiting ambassador pulled a muscle getting out of a deckchair. I was hitting against the practice wall. The Queen leant over the gate and asked whether I could spare half an hour.
+Our matches had begun two summers earlier, when a visiting ambassador pulled a muscle getting out of a folding lawn chair. I was hitting against the practice wall. The Queen leaned over the gate and asked whether I could spare half an hour.
 
 I beat her six games to two.
 
@@ -36,9 +36,9 @@ Mother had it framed.
 
 For a long time I thought I could date our friendship to that note. I know now that it began the following November, on the first Saturday it rained.
 
-I had been up since seven. At eight I took off my tennis shoes. At ten past, there came a knock at the kitchen door and there stood the Queen in a wet mackintosh with two library books under her arm.
+I had been up since seven. At eight I took off my tennis shoes. Ten minutes later, someone knocked on the kitchen door. There stood the Queen in a dripping raincoat with two library books under her arm.
 
-“Oh, good,” she said, looking past me at the little table laid for two. “You were expecting me.”
+“Oh, good,” she said, looking past me at the little table set for two. “You were expecting me.”
 
 I had been expecting my mother.
 
@@ -46,35 +46,37 @@ I had been expecting my mother.
 
 “The crack, please. It tells you where to begin.”
 
-Mother, coming in a minute later, took in the situation at a glance. She put a third egg on to boil. All that winter, whenever the sky clouded over on a Friday, she bought an extra egg.
+Mother arrived a minute later and took in the situation at a glance. She put a third egg on to boil. All that winter, whenever the sky clouded over on a Friday, she bought an extra egg.
 
 After that, I hardly minded the rain.
 
-Every week we exchanged a detective novel. Before the last chapter we each wrote the name of the murderer on an ivory bookmark. The loser owed the winner a bun from the village bakery.
+Every week we exchanged a detective novel. Before the last chapter we each wrote the name of the murderer on an ivory bookmark. The loser owed the winner an iced bun from the village bakery.
 
-I had one in my bag that morning. I’d accused a retired admiral of poisoning his nephew, having overlooked the fact that the admiral had been dead for the first eighty pages.
+I had one in my bag that morning. I’d accused a retired admiral of poisoning his nephew. Somehow I’d overlooked the fact that the admiral had been dead for the first eighty pages.
 
-The Queen had yet to enquire about the icing. Usually she did so before we tossed for serve.
+The Queen hadn’t asked about the icing. Usually she did that before we flipped a coin to see who served first.
 
 ***
 
-On the terrace above the court, footmen were laying places for the garden prize luncheon. A breeze off the river kept reversing the order of precedence. Twice the Duchess of Wexford went sailing over the balustrade. On the second occasion a footman put a pat of butter on her.
+On the terrace above the court, the palace footmen were arranging place cards for the garden awards luncheon. The seating chart gave each guest a place according to rank. The breeze off the river had its own ideas.
 
-Among the guests expected that day were the ladies who had played in the Rosemere doubles final fifty years ago. Mother and I had spent much of Friday mounting programmes for a little exhibition in the Long Gallery.
+Twice the Duchess of Wexford sailed over the railing. The second time, a footman put a pat of butter on her.
 
-The oldest was printed on cream card, with a dark green border.
+The guests included the women who’d played in the Rosemere doubles final fifty years earlier. On Friday, Mother and I had framed the old tournament programs for an exhibit in the Long Gallery.
 
-*Saturday, 22 June 1968. Ladies’ Doubles. Amateurs only.*
+The oldest was printed on heavy cream paper with a dark green border.
 
-Two days later, Wimbledon would welcome professionals alongside amateurs for the first time. Mother said news from London could take years to penetrate a good thick hedge.
+*Saturday, June 22, 1968. Ladies’ Doubles. Amateurs only.*
 
-Someone had drawn a fine line through the last two words. On the reverse, in pencil, was a calculation.
+Two days later, Wimbledon would let professionals compete alongside amateurs for the first time. Mother said news from London could take years to get through a good thick hedge.
 
-*Six lessons at seven shillings and sixpence. Two pounds five. Enough for the fare home.*
+Someone had crossed out *Amateurs only*. On the back was a calculation in pencil.
 
-I mentioned it to the Queen as we changed ends.
+*Six lessons at seven shillings and sixpence each. Two pounds and five shillings. Enough for the train home.*
 
-“Do you know who did the sums?”
+I mentioned it to the Queen as we switched sides.
+
+“Do you know who wrote those numbers?”
 
 “Yes.”
 
@@ -88,7 +90,7 @@ The Queen looked up at the round window of the west wing. It was the only window
 
 “She could make a ball sit down at your feet like a spaniel.”
 
-On the next point she showed me. I went after the ball. My feet went considerably further than the rest of me.
+On the next point she showed me. I went after the ball. My feet went considerably farther than the rest of me.
 
 “Oh, nicely tried.”
 
@@ -96,17 +98,17 @@ I lay on my back in the grass.
 
 “Would you mind putting that on my gravestone?”
 
-“Get up, Nell. You’ve an important match on Monday.”
+“Get up, Nell. You have an important match on Monday.”
 
 I sat up. “Who told you?”
 
-“Your mother. Also the milkman. He has a niece in the qualifying draw.”
+“Your mother. Also the milkman. His niece is trying out, too.”
 
-By Monday afternoon I would know whether I’d made the county under-eighteens team. At last year’s trials, serving for the match, I’d put down two double faults in succession. From there it had been a remarkably short journey to crying in the ladies’ loos with a paper towel stuck to my face.
+By Monday afternoon I’d know whether I’d made the county tennis team for players under eighteen. At last year’s tryouts, I’d been one point from winning when I double-faulted twice in a row. A few minutes later I was crying in the ladies’ room with a paper towel stuck to my face.
 
-I’d spent eleven months practising my second serve and the past week wondering if I could plausibly develop an allergy to grass.
+I’d spent eleven months practicing my second serve and the past week wondering if I could plausibly develop an allergy to grass.
 
-The Queen came round the net and offered me a hand.
+The Queen walked around the net and offered me a hand.
 
 “Who’s there when you serve the second ball?”
 
@@ -116,7 +118,7 @@ The Queen came round the net and offered me a hand.
 
 I picked a blade of grass off my knee.
 
-“Well, there’s Mum. She gets up at half past five to drive me to practice. And Mr Patel at the bakery. He puts the results on the blackboard. Last year he rubbed my name off and put up *Soup of the Day* before I even got home.”
+“Well, there’s Mum. She gets up at five thirty to drive me to practice. And Mr. Patel at the bakery. He puts the results on the blackboard. Last year he erased my name and put up *Soup of the Day* before I even got home.”
 
 “What sort of soup?”
 
@@ -126,7 +128,7 @@ I picked a blade of grass off my knee.
 
 I laughed. So did she, tucking her chin down until the brim of her sunhat hid her face.
 
-She took the lid off the tin of balls and set it on the grass a foot inside the far service line.
+She took the lid off the can of tennis balls and set it on the grass a foot inside the far service line.
 
 “Hit that.”
 
@@ -138,15 +140,15 @@ I served long.
 
 “Where was your mother?”
 
-“In the car park.”
+“In the parking lot.”
 
 “And the baker?”
 
-“Chalking up the soup.”
+“Putting up the soup special.”
 
 “Again.”
 
-The second ball clipped the tape. By the seventh I was cross. By the ninth I’d noticed the breeze was carrying my toss a little to the left.
+The second ball clipped the top of the net. By the seventh I was annoyed. By the ninth I’d noticed the breeze was carrying my toss a little to the left.
 
 On the twelfth, the lid flew up in the air.
 
@@ -164,7 +166,7 @@ She picked it up and slipped it into my bag.
 
 “That will be seven and six,” she said.
 
-It took me a moment.
+It took me a moment to recognize the price on the back of the program. Seven shillings and sixpence.
 
 “Was that one of her lessons?”
 
@@ -180,7 +182,7 @@ I waited. We had a rule about waiting. Whoever was looking for a word was entitl
 
 “Would you mind very much being there when I try?”
 
-The librarian’s daughter had a place at luncheon in the little dining room behind the pantry. I knew the view from the window there very well.
+As the librarian’s daughter, I usually ate lunch in the little dining room behind the pantry. I knew the view from that window by heart.
 
 “Where shall I sit?”
 
@@ -194,15 +196,15 @@ We both looked up at the butter.
 
 ***
 
-At five games to four the Queen served for the set. At forty-thirty she came in behind a deep approach to my backhand, waiting for the passing shot I always tried and very rarely made.
+Up five games to four, the Queen served for the set. At forty–thirty she needed just one more point. She drove the ball deep to my backhand and rushed the net, waiting for the passing shot I always tried and rarely made.
 
 Over her left shoulder, the round window swung open.
 
 A square of white cloth fluttered out.
 
-I lobbed her.
+I lobbed the ball high over her head.
 
-She turned, took two steps backwards and stopped. The ball fell a yard inside the baseline.
+She turned, took two steps back and stopped. The ball fell a yard inside the baseline.
 
 “Deuce,” I said.
 
@@ -212,7 +214,7 @@ The cloth vanished.
 
 “No. Was I supposed to?”
 
-She served the next ball underarm. I was so astonished I hit a clean winner. She double faulted. Five games apiece.
+She served the next ball underhand. I was so astonished I hit a clean winner. Then she double-faulted. Five games apiece.
 
 The Queen sat down on the bench. I brought her the paper bag. She broke the bun in two and gave me the half with the cherry.
 
@@ -222,7 +224,7 @@ Now I was worried.
 
 “Generally. Except when you’re calling the lines.”
 
-She took a green volume from her tennis bag.
+She took a green book from her tennis bag.
 
 *The Duchess Who Disappeared.*
 
@@ -266,7 +268,7 @@ At eighteen he was generally considered the most eligible young man in Europe. A
 
 “That you couldn’t get to it,” he’d said.
 
-I hadn’t spoken to him for a fortnight.
+I hadn’t spoken to him for two weeks.
 
 “Have you seen my grandmother?”
 
@@ -278,7 +280,7 @@ I hadn’t spoken to him for a fortnight.
 
 He took my hand and led me to the long window overlooking the courtyard.
 
-A military band had just finished the national anthem. Hundreds of people had gathered for the presentation of the garden prizes. On the balcony, in a lavender dress, white gloves and a diamond brooch, stood the Queen.
+A military band had just finished the national anthem. Hundreds of people had gathered for the garden awards ceremony. On the balcony, in a lavender dress, white gloves and a diamond brooch, stood the Queen.
 
 “She must have changed rather quickly,” I said.
 
@@ -309,7 +311,7 @@ Inside the green cover I found our ivory bookmark. I knew the handwriting as wel
 *And please hurry.*
 
 *The woman on that balcony is not me.*`,
-  memory: "Sat 23 June 2018 at fictional Rosemere Palace near Windsor. Nell Bennett, 17, the librarian’s daughter, exchanges mysteries and plays Saturday tennis with the Queen of England. Their friendship began over a cracked breakfast egg on a rainy day. Monday is Nell’s county trial. The Queen helped her aim her second serve at a tin lid, now in her bag. The lesson came from a girl who earned seven and six per lesson in 1968. An old doubles programme, marked Amateurs only, bears her sums. At today’s reunion lunch the Queen wants Nell beside her when she finally speaks to that girl. A white cloth appeared twice at the round west wing window. At 5–5 and 9 a.m. the Queen left her racket, saying a woman was early. She entrusted The Duchess Who Disappeared, sewn by Nell at eight, to Nell alone, especially keeping it from Prince Henry. Henry saw a second Queen on the balcony from 8.25. The court Queen’s ivory bookmark sends Nell to the oldest shelf for the first book they read together. Henry is beside her and hasn’t seen the note."
+  memory: "Saturday, June 23, 2018, at fictional Rosemere Palace near Windsor. Nell Bennett, 17, the librarian’s daughter, exchanges mysteries and plays Saturday tennis with the Queen of England. Their friendship began over a cracked breakfast egg on a rainy day. Nell tries out for the county tennis team on Monday. The Queen taught Nell to aim her second serve at the lid of a can of tennis balls. The lid is in Nell’s bag. The Queen learned the trick in 1968 from a girl who charged seven shillings and sixpence a lesson. An old doubles program marked Amateurs only bears her calculations. At today’s reunion lunch the Queen wants Nell beside her when she finally speaks to that girl. A white cloth appeared twice at the round west wing window. At 5–5 and 9 a.m. the Queen left her racket, saying a woman was early. She entrusted The Duchess Who Disappeared, sewn by Nell at eight, to Nell alone, especially keeping it from Prince Henry. Henry saw a second Queen on the balcony starting at 8:25 a.m. The court Queen’s ivory bookmark sends Nell to the oldest shelf for the first book they read together. Henry is beside her and hasn’t seen the note."
 };
 
 export const bonus = {
@@ -348,21 +350,21 @@ I had been about to say something clever about checking the date stamped on the 
 
 He looked out into the courtyard.
 
-“I ought to be able to think of a dozen things to ask her. Instead I’ve spent the best part of an hour trying to decide whether my own grandmother’s got the right ears.”
+“I ought to be able to think of a dozen things to ask her. Instead I’ve spent nearly an hour trying to decide whether my own grandmother’s got the right ears.”
 
-The band struck up a march. Through the open windows came the considerable noise of several hundred people attempting to clap in time.
+The band struck up a march. Through the open windows came the sound of several hundred people trying to clap to the same beat.
 
 “Do you know what your grandmother and my mother talked about the first time they met?”
 
 He shook his head.
 
-“Where to buy little boys’ vests that don’t itch.”
+“Where to find boys’ undershirts that don’t itch.”
 
 “Good Lord,” he said. “Was that you?”
 
 “Was what me?”
 
-“The parcel from Marks and Spencer. Three blue ones and a white one. I thought the government had sent them.”
+“The package from Marks and Spencer. Three blue ones and a white one. I thought the government had sent them.”
 
 He laughed then, and I found I could bear to ask him a question.
 
@@ -384,45 +386,45 @@ I nodded. He waited.
 
 “I will,” I said.
 
-It was the second promise I’d made in a quarter of an hour. I hoped they would be on speaking terms.
+It was the second promise I’d made in fifteen minutes. I hoped they would be on speaking terms.
 
 ***
 
-The oldest bookshelf at Rosemere squeaked when you touched it, stood directly opposite my mother’s desk and, owing to a small leak in the ceiling in 1894, smelt powerfully of fish.
+The oldest bookshelf at Rosemere stood directly across from my mother’s desk. It squeaked when you touched it and, thanks to a small leak in the ceiling in 1894, still smelled strongly of fish.
 
 Mother’s chair was empty. Milk still curled in little white clouds in her tea.
 
 “Mum?”
 
-A trolley wheel gave an indignant squeal. I hurried round the end of the travel section and nearly collided with Mr Finch, the assistant librarian. He was wearing his good suit and carrying a pink watering can.
+A wheel on the book cart gave an indignant squeal. I hurried around the corner of the travel section and nearly collided with Mr. Finch, the assistant librarian. He was wearing his good suit and carrying a pink watering can.
 
 “Thank heavens,” he said. “Can you tie a bow tie?”
 
 “Where’s Mum?”
 
-“West wing. Somebody rang about a blind that won’t come down. Can you?”
+“West wing. Someone called about a window shade that’s stuck. Can you?”
 
 “I thought you knew how.”
 
-“I do. Unfortunately I’ve just watched a film of a chap doing it on the internet, and now I can’t.”
+“I do. Unfortunately I’ve just watched a video of someone doing it, and now I can’t.”
 
 I put the green book on a high shelf behind a plaster bust of Charles Dickens and took the ends of his tie.
 
 “The newspaper room? With the round window?”
 
-“Yes. One afternoon of direct sunlight and that’s the cricket scores gone for good.”
+“Yes. Leave those old papers in the sun all afternoon and we’ll never know who won the cricket match.”
 
 “Can you see the court from there?”
 
-“Only if you stand on the little green stool. I used to watch you in the school holidays. You really must do something about that second serve.”
+“Only if you stand on the little green stool. I used to watch you play during summer break. You really must do something about that second serve.”
 
 I pulled the knot tight.
 
 “Gently, Eleanor.”
 
-Pinned inside his lapel was a little silver swallow. I’d seen it the previous afternoon, on the waistcoat of a boy standing at the very edge of a photograph in Mother’s exhibition. He was carrying a tray across the terrace in June 1968.
+Pinned inside his lapel was a little silver swallow. I’d seen it the previous afternoon, on the vest of a boy at the very edge of a photograph in Mother’s exhibit. He was carrying a tray across the terrace in June 1968.
 
-“Mr Finch, who was the girl who gave tennis lessons for seven and six?”
+“Mr. Finch, who was the girl who charged seven shillings and sixpence for a tennis lesson?”
 
 His hand came up to the swallow.
 
@@ -430,9 +432,9 @@ His hand came up to the swallow.
 
 He sat on the library steps. I sat one step below him.
 
-He had been eighteen that summer, the most junior footman in the household. On the morning of the doubles final he’d been enjoying a private triumph. For the first time in his life he’d carried sixteen glasses of lemonade across the gravel without a single one of them ringing.
+That summer he was eighteen, the youngest of the palace footmen. On the morning of the doubles final he’d been enjoying a private triumph. For the first time in his life he’d carried sixteen glasses of lemonade across the gravel without a single one of them ringing.
 
-On the other side of the French windows, a girl was crying into a table napkin.
+Just inside the French doors, a girl was crying into a table napkin.
 
 “Kit?” I asked.
 
@@ -440,17 +442,17 @@ On the other side of the French windows, a girl was crying into a table napkin.
 
 ***
 
-He could still remember the thick yellow light of that morning and the smell of hot starch coming off his collar. Kit had been sitting on the sill in her tennis whites, one brown leg swinging over the gravel. She was eating the little crescents of lemon out of the abandoned glasses.
+He could still remember the thick yellow light of that morning and the smell of hot starch coming off his collar. Kit sat on the low windowsill in her tennis whites, one brown leg swinging over the gravel. She was eating the little crescents of lemon out of the abandoned glasses.
 
-The girls had played together since they were nine. That spring Kit’s father had fallen ill. She’d taken a job teaching tennis at a school in Bath and saved her first week’s wages for the journey home.
+The girls had played together since they were nine. That spring Kit’s father had fallen ill. She’d taken a job teaching tennis in the city of Bath and saved her first week’s pay for the train home.
 
-That morning the committee had decided that earning money from tennis made her ineligible for the palace cup. An earl’s daughter was already changing upstairs.
+That morning the committee had ruled that a girl who got paid to teach tennis was no longer an amateur. Kit couldn’t play for the palace cup. An earl’s daughter was already upstairs changing into her tennis dress.
 
-“Wimbledon goes open on Monday,” Kit had said through the window.
+“On Monday even Wimbledon will let the professionals play,” Kit had said through the window.
 
 “I know,” said the Princess.
 
-“Couldn’t we be frightfully modern for forty-eight hours?”
+“Couldn’t we be terribly modern and get there two days early?”
 
 Somebody in the drawing room called for the Princess to come and meet her new partner.
 
@@ -458,39 +460,39 @@ Somebody in the drawing room called for the Princess to come and meet her new pa
 
 Kit had looked at the clock. “You can have two. I’ve nowhere particular to be.”
 
-Mr Finch had stood there with his empty tray. From the drawing room came the small, expensive sounds of coffee being served. At the far end of the lawn the groundsman took the canvas cover off the umpire’s chair and folded it into smaller and smaller squares.
+Mr. Finch had stood there with his empty tray. From the drawing room came the small, expensive sounds of coffee being served. At the far end of the lawn the groundskeeper took the canvas cover off the umpire’s chair and folded it into smaller and smaller squares.
 
-“What would you have done?” Mr Finch asked me.
+“What would you have done?” Mr. Finch asked me.
 
 “Gone in and told them I wouldn’t play.”
 
-“Yes,” he said. “That’s what I’d have done, too, at this distance.”
+“Yes,” he said. “With fifty years to think it over, that’s what I’d have done, too.”
 
-At the end of two minutes the Princess had gone into the drawing room. Presently, through the open doors, Kit could see her shaking hands with the earl’s daughter.
+Two minutes later the Princess went inside. Through the open doors, Kit watched her shake hands with the earl’s daughter.
 
 “Did she win?” I asked.
 
-“Six love, six love.”
+“Six love, six love. She didn’t give them a single game.”
 
 He took a handkerchief from his pocket and polished the little silver bird.
 
-“I went to clear Miss Vale’s place at lunch. She was still sitting at it. They’d sent me out with a fresh card, you see, and I stood there holding it until she got up.”
+“They sent me out to replace Miss Vale’s place card at lunch. She was still in her chair. I stood there holding the other girl’s name until she got up.”
 
 Fifty years later he still held his hand out in just the shape of a place card.
 
 “What happened to Kit?”
 
-“She took my camera down to the court. I asked if she’d mind getting a picture of the winners for my mother. A rotten thing to ask, really. I so wanted to give her something to do.”
+“She took my camera down to the court. I asked if she’d mind getting a picture of the winners for my mother. An awful thing to ask, really. I wanted so much to give her something to do.”
 
 I loosened his tie a fraction. He sat quite still while I did it.
 
 A bell rang twice in the courtyard.
 
-“Your sweet peas,” I said.
+“Your sweet peas,” I said. “Time to collect your prize.”
 
 “Second prize.” He looked down at the watering can. “I believe they’ve got my name right this year.”
 
-“Mr Finch, would you take a message to Mrs Bell? The Queen’s asked me to sit beside her at lunch. Could she squeeze in one more chair?”
+“Mr. Finch, would you take a message to Mrs. Bell? The Queen’s asked me to sit beside her at lunch. Could she squeeze in one more chair?”
 
 “For whom?”
 
@@ -506,21 +508,21 @@ I retrieved the green book from behind Dickens and ran a finger along the oldest
 
 Our first mystery was *Death Comes to Breakfast*.
 
-I found it on Mr Finch’s trolley. At the beginning of the last chapter I had written in pencil, *The dentist. I’d bet my racket on it.*
+I found it on Mr. Finch’s book cart. At the beginning of the last chapter I had written in pencil, *The dentist. I’d bet my racket on it.*
 
 Underneath, in green ink, the Queen had written, *What size grip?*
 
 I sat on the floor with the book open on my knees.
 
-Until then I’d been treating the morning as one of our Saturday puzzles. If I got it wrong, I owed somebody a bun. Now I wanted, quite painfully, to hear her say my name. I wanted to tell her that, given two minutes, I might perfectly well have gone into the drawing room myself.
+Until then I’d been treating the morning as one of our Saturday puzzles. If I got it wrong, I owed somebody a bun. Now I wanted, quite painfully, to hear her say my name. I wanted to tell her that, given two minutes, I might have walked into that drawing room myself.
 
-My phone vibrated. Henry had sent a photograph of two white eggcups, one empty, one holding a little bunch of violets.
+My phone vibrated. Henry had sent a photo of two white egg cups, one empty, one holding a few violets.
 
-*One egg. Mrs Bell says Gran’s had breakfast in the west wing every Saturday since April. Tray goes up at seven. She collects it when the muddy green wellies appear outside the newspaper room.*
+*One egg. Mrs. Bell says Gran’s had breakfast in the west wing every Saturday since April. Tray goes up at seven. She collects it when the muddy green rain boots appear outside the newspaper room.*
 
 A second message.
 
-*Do you happen to know anybody who plays tennis in wellingtons?*
+*Do you happen to know anyone who plays tennis in rain boots?*
 
 I looked down at the book in my lap.
 
@@ -528,7 +530,7 @@ I had been looking for the wrong book.
 
 ***
 
-On the afternoon we moved into the flat I sat under Mother’s desk in my new shoes, determined to make absolutely no friends.
+The afternoon we moved into the apartment, I sat under Mother’s desk in my new shoes, determined to make absolutely no friends.
 
 I was six. I had managed to read four words of the letter my old teacher had written to my new one.
 
@@ -536,7 +538,7 @@ I was six. I had managed to read four words of the letter my old teacher had wri
 
 I thought this particularly mean about someone who had volunteered to play the wind in the Christmas play and made all twelve of her noises in exactly the right places.
 
-At teatime a pair of muddy green wellingtons appeared at the edge of the carpet. A lady got down on her hands and knees.
+At teatime a pair of muddy green rain boots appeared at the edge of the carpet. A lady got down on her hands and knees.
 
 “Do you read?” she asked.
 
@@ -546,7 +548,7 @@ At teatime a pair of muddy green wellingtons appeared at the edge of the carpet.
 
 She passed me a little red book called *A Mouse at Wimbledon*. On the first page I got stuck on *spectators*.
 
-“Spuds,” suggested the lady.
+“Spaghetti,” suggested the lady.
 
 I examined the illustration. “Those are people.”
 
@@ -554,15 +556,15 @@ I examined the illustration. “Those are people.”
 
 We sounded it out together. On the next page she got stuck on *strawberries*, which I knew perfectly well. Once, halfway through a long word, I glanced up to see if she was growing impatient. She was looking out of the window, giving me the full use of the silence.
 
-When a man in a dark suit bent down and said, “Your Majesty, the Prime Minister’s here,” she told him the Prime Minister would have to wait until the end of the tie-break.
+When a man in a dark suit bent down and said, “Your Majesty, the Prime Minister’s here,” she told him the Prime Minister would have to wait until the end of the tiebreaker.
 
-That evening I asked Mother if we could stay at Rosemere for ever.
+That evening I asked Mother if we could stay at Rosemere forever.
 
 I found the little red book behind the foot of the oldest shelf, exactly where I used to hide it. On the last page the mouse stood on a silver cup. Someone had cut a slit along its rim.
 
 Inside was a photograph.
 
-Two girls in tennis whites sat at opposite ends of a bench. They had the same dark eyebrows, the same crooked smile, the same unfortunate fringe. One was unmistakably the young Queen.
+Two girls in tennis whites sat at opposite ends of a bench. They had the same dark eyebrows, the same crooked smile, the same unfortunate bangs. One was unmistakably the young Queen.
 
 On the back, below *Rosemere, Ladies’ Doubles Final, 1968*, Mother had written seven words.
 
@@ -577,5 +579,5 @@ I’d seen it every Saturday for two years, just across the net.
 Behind me the bookshelf squeaked.
 
 “Nell,” said my mother, “how much of that photograph have you worked out?”`,
-  memory: opening.memory + " Henry was sent to collect the book and Nell promised him the truth. One egg, west wing breakfasts since April, muddy green boots. Mum went to the newspaper room. Mr Finch, once a footman, saw Kit Vale excluded from the 1968 final for teaching tennis. The Princess played and won with an earl’s daughter. Finch took away Kit’s lunch place and lent her his camera. Nell requested an extra lunch place for Kit beside them. At six, Nell read A Mouse at Wimbledon with a woman in those boots. Inside that first book a 1968 photograph shows two girls, one apparently the young Queen, and a third photographer reflected in the trophy who resembles Nell’s tennis partner. Identities unresolved. Mum annotated the photo and just caught Nell studying it."
+  memory: opening.memory + " Henry was sent to collect the book and Nell promised him the truth. One egg, west wing breakfasts since April, muddy green boots. Mum went to the newspaper room. Mr. Finch, once a footman, saw Kit Vale excluded from the 1968 final for teaching tennis. The Princess played and won with an earl’s daughter. Finch took away Kit’s lunch place and lent her his camera. Nell requested an extra lunch place for Kit beside them. At six, Nell read A Mouse at Wimbledon with a woman in those boots. Inside that first book a 1968 photograph shows two girls, one apparently the young Queen, and a third photographer reflected in the trophy who resembles Nell’s tennis partner. Identities unresolved. Mum annotated the photo and just caught Nell studying it."
 };
