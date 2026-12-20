@@ -15,7 +15,7 @@ function modelReply(chapter) {
 }
 
 function setup(options = {}) {
-  const calls = [];
+  const calls = [], directions = [];
   const routes = {};
   const expose = (path, fn) => { routes[path] = fn; };
   registerReadRoutes({get:expose, post:expose}, {
@@ -26,6 +26,7 @@ function setup(options = {}) {
       const body=JSON.parse(init.body);
       assert.equal(body.store,false);
       assert.match(body.instructions,/Queen of England/);
+      directions.push(body.instructions);
       calls.push(JSON.parse(body.input));
       assert.ok(body.max_output_tokens >= 5000);
       assert.match(body.instructions,/1,800–2,100/);
@@ -40,7 +41,7 @@ function setup(options = {}) {
     await routes["/api/read/chapter"]({body,ip:"test",is:()=>true,get:()=>origin},res);
     return res;
   }
-  return {calls,chapter};
+  return {calls,directions,chapter};
 }
 
 test("blank ideas continue from the published first chapter",async()=>{
@@ -120,4 +121,30 @@ test("a requested change can run alongside the background draft",async()=>{
   const results=await Promise.all([chapter({number:2,idea:""}),chapter({number:2,idea:"A secret passage."})]);
   assert.deepEqual(results.map(r=>r.code),[200,200]);
   assert.equal(calls.length,2);
+});
+
+test("the two summers shape a new story while a reader’s own idea stays in charge",async()=>{
+  const {chapter,calls,directions}=setup();
+  const idea="Spend the afternoon at tea with Nell’s mother and the Queen.";
+  await chapter({number:2,idea:""});
+  await chapter({number:2,idea});
+  assert.match(calls[0].storySoFar,/1968/);
+  assert.match(calls[0].storyThread,/Kit Vale/);
+  assert.equal(calls[1].idea,idea);
+  assert.equal(calls[1].storyThread,undefined);
+  for(const prompt of directions){
+    assert.match(prompt,/friendship/);
+    assert.match(prompt,/dry humour/);
+    assert.match(prompt,/aristocratic society/);
+    assert.match(prompt,/1968/);
+  }
+});
+test("a saved story can continue its own history without repeating the opening plot",async()=>{
+  const {chapter,calls,directions}=setup();
+  const last={title:"Breakfast",body:"Mother laid an extra place.",memory:"It is July 2024. Henry knows the answer."};
+  await chapter({number:7,idea:"",last});
+  assert.equal(calls[0].storySoFar,last.memory);
+  assert.deepEqual(calls[0].previousChapter,{title:last.title,body:last.body});
+  assert.equal(calls[0].storyThread,undefined);
+  assert.match(directions[0],/honour that continuity/);
 });
