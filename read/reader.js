@@ -145,7 +145,9 @@ function reader(opening, bonus, icons) {
     if(position==="start") $("title").focus({preventScroll:true});
   }
   function showFront(){
-    if($("library").open) $("library").close();
+    for(const id of ["library","settings","write"]){
+      if($(id).open) $(id).close();
+    }
     book.opened=false;
     $("readerPage").hidden=true;
     $("front").hidden=false;
@@ -357,9 +359,10 @@ function reader(opening, bonus, icons) {
   addEventListener("scroll",progress,{passive:true});
   addEventListener("resize",()=>{appearance();progress()});
   addEventListener("pagehide",save);
+  // Back/forward navigation can restore a chapter without running startup again.
+  addEventListener("pageshow",event=>{if(event.persisted)showFront()});
   appearance();
-  if(book.opened)render(book.active,book.position);
-  else showFront();
+  showFront();
 }
 
 

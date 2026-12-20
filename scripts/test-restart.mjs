@@ -29,7 +29,7 @@ class Element extends EventTarget {
 }
 
 let instance=0;
-async function setup(t,initial=fresh()) {
+async function loadCover(t,initial=fresh()) {
   const nodes=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],new Element()]));
   const doc=new Element(), windowEvents=new EventTarget();
   Object.assign(doc,{documentElement:new Element(),getElementById:id=>nodes[id],
@@ -73,8 +73,59 @@ async function setup(t,initial=fresh()) {
       nodes.restartAdvance.click();
     }
   };
-  return {n:nodes,nextTick,start,toThree,storage,pending,saved:()=>JSON.parse(storage.get(key))};
+  return {n:nodes,nextTick,start,toThree,storage,pending,windowEvents,saved:()=>JSON.parse(storage.get(key))};
 }
+
+async function setup(t,initial) {
+  const reader=await loadCover(t,initial);
+  reader.n.openBook.click();
+  return reader;
+}
+
+test("a first visit waits at the cover before opening Chapter One and preparing Chapter Two",async t=>{
+  const {n,pending}=await loadCover(t,null);
+  assert.equal(n.front.hidden,false);
+  assert.equal(n.readerPage.hidden,true);
+  assert.equal(n.openLabel.textContent,"Open book");
+  assert.equal(pending.length,0);
+  n.openBook.click();
+  assert.equal(n.front.hidden,true);
+  assert.equal(n.readerPage.hidden,false);
+  assert.equal(n.title.textContent,opening.title);
+  assert.equal(pending.length,1);
+  assert.equal(pending[0].data.number,2);
+});
+
+test("a saved book starts on the cover and continues at the saved chapter and position",async t=>{
+  const {n,saved,pending}=await loadCover(t);
+  assert.equal(n.front.hidden,false);
+  assert.equal(n.readerPage.hidden,true);
+  assert.equal(n.openLabel.textContent,"Continue reading");
+  assert.equal(scrollY,0);
+  assert.deepEqual(saved(),fresh());
+  n.openBook.click();
+  assert.equal(n.title.textContent,chapter.title);
+  assert.equal(scrollY,150);
+  assert.deepEqual(saved(),fresh());
+  assert.equal(pending.length,0);
+});
+
+test("returning from browser history reveals the cover without losing a draft or reading progress",async t=>{
+  const {n,windowEvents,saved}=await setup(t);
+  n.change.click();
+  assert.equal(n.write.open,true);
+  windowEvents.dispatchEvent(new Event("pagehide"));
+  windowEvents.dispatchEvent(Object.assign(new Event("pageshow"),{persisted:true}));
+  assert.equal(n.write.open,false);
+  assert.equal(n.readerPage.hidden,true);
+  assert.equal(n.front.hidden,false);
+  assert.equal(n.openLabel.textContent,"Continue reading");
+  windowEvents.dispatchEvent(new Event("scroll"));
+  n.openBook.click();
+  assert.equal(scrollY,150);
+  assert.equal(n.title.textContent,chapter.title);
+  assert.deepEqual(saved(),fresh());
+});
 
 test("each number asks for confirmation and only the final Yes clears this book",async t=>{
   const {n,nextTick,toThree,saved,storage,pending}=await setup(t);
