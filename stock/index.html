@@ -689,14 +689,16 @@ const fundTitle=()=>account().fundName||'My fund';
 const signedMoney=n=>n?dollars(n/100):money(0);
 const signedRate=n=>Math.abs(n)<.00000001?'0.00%':Math.abs(n)<.005?sign(n)+'&lt;0.01%':percent(n);
 function hero(){
- const {cash,stockValue,total}=balanceBreakdown(account(),price);
+ const {cash,stockValue,total,stockProfit}=balanceBreakdown(account(),price);
+ // Sale proceeds already enter cash. Only include gains or losses on unsold shares.
+ const gameBalance=cash+stockProfit;
  const hidden=state.hide, mask=val=>hidden?'••••••':money(val/100);
  const gain=total-1000000,loss=gain<0;
  const name=escapeHTML(account().fundName||'Performance');
  return '<section class="hero" aria-label="Account balance">'+
   '<div class="heroArt">'+$('land').innerHTML+'</div>'+
-  '<div class="heroLabel inline">Total value '+iconBtn('hide',hidden?'eye-off':'eye',hidden?'Show balance':'Hide balance')+'</div>'+
-  '<div class="amount num">'+mask(total)+'</div>'+
+  '<div class="heroLabel inline">Game balance '+iconBtn('hide',hidden?'eye-off':'eye',hidden?'Show balance':'Hide balance')+'</div>'+
+  '<div class="amount num">'+mask(gameBalance)+'</div>'+
   '<div class="flex delta num '+(loss?'loss':'')+'">'+
     '<span class="period">'+(loss?'Total loss':'Total profit')+'</span>'+
     '<span class="inline">'+(hidden?'••••':(gain?ic(loss?'trending-down':'trending-up',18):'')+signedMoney(gain)+' ('+signedRate(gain/10000)+')')+'</span>'+
@@ -708,11 +710,12 @@ function hero(){
   '</div></section>';
 }
 function profitBreakdown(){
- const a=account(), {cost,stockProfit}=balanceBreakdown(a,price);
+ const a=account(), {total,cost,stockProfit}=balanceBreakdown(a,price);
  const sold=a.history.reduce((sum,t)=>sum+(t.type==='sell'?t.profit:0),0);
  const dividends=a.history.reduce((sum,t)=>sum+(t.type==='dividend'?t.amount:0),0);
  const signed=v=>v?dollars(v/100):money(0);
  return '<div class="mt">'+summary([
+  ['Cash and stocks together',money(total/100)],
   ['Paid for stocks you own',money(cost/100)],
   [stockProfit<0?'Loss on those stocks':'Profit on those stocks',signed(stockProfit)],
   [sold<0?'Loss from sales':'Profit from sales',signed(sold)],
@@ -1051,7 +1054,7 @@ function performanceDialog(){
  updateFundView(true);
 }
 function help(){
- dialog('How PaperStock works','<div class="stack"><div><h3>Start with $10,000</h3><p>Use Explore or search for a company. Tap Buy, enter an amount, and review it. You can own part of a share. This game only uses practice money.</p></div><div><h3>Watch your balance</h3><p>Total value is your available cash plus what your stocks are worth. Buy $100 of stock and you have $9,900 cash and $100 in shares. If they fall to $95, your total drops to $9,995. Selling moves $95 into cash. Your loss stays $5.</p></div><div><h3>Your personal fund</h3><p>Open Performance to name and watch your fund. It combines every stock you own and leaves out cash. Bigger holdings have a bigger effect. See how your stocks did under Return, or choose Value to see what they were worth together.</p></div><div><h3>Read a chart</h3><p>Move over the line to see prices. Green means the stock went up over the selected period. Red means it went down. Watchlist percentages compare with the previous close.</p></div><div><h3>Play past days</h3><p>Replay gives you another $10,000. Buy a stock and tap Next day to reveal the next real closing price. Your regular portfolio stays separate.</p></div>'+btn('marketInfo','Prices and market hours','soft full')+'</div>')
+ dialog('How PaperStock works','<div class="stack"><div><h3>Start with $10,000</h3><p>Use Explore or search for a company. Tap Buy, enter an amount, and review it. You can own part of a share. This game only uses practice money.</p></div><div><h3>Watch your balance</h3><p>Your game balance is available cash plus the gain or loss on stocks you still own. Buy $100 of stock and the balance drops to $9,900. If the stock falls by $5, the balance becomes $9,895. Sell it for $95 and you have $9,995 in cash. The $5 loss counts once. Available cash is what you can spend.</p></div><div><h3>Your personal fund</h3><p>Open Performance to name and watch your fund. It combines every stock you own and leaves out cash. Bigger holdings have a bigger effect. See how your stocks did under Return, or choose Value to see what they were worth together.</p></div><div><h3>Read a chart</h3><p>Move over the line to see prices. Green means the stock went up over the selected period. Red means it went down. Watchlist percentages compare with the previous close.</p></div><div><h3>Play past days</h3><p>Replay gives you another $10,000. Buy a stock and tap Next day to reveal the next real closing price. Your regular portfolio stays separate.</p></div>'+btn('marketInfo','Prices and market hours','soft full')+'</div>')
 }
 function settings(){
  const row=(k,a,label,desc)=>btn(a,ic(k,21)+'<span class="grow">'+label+'<small>'+desc+'</small></span>'+ic('chevron-right',17),'menu');
