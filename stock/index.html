@@ -79,9 +79,9 @@ main.wrap{padding:28px 0 52px}
 .hero .ic{width:26px;height:23px;color:#c6e2d5}
 .hero .ic:hover{background:#ffffff20}
 .amount{font-size:clamp(2.4rem,3.8vw,3.38rem);letter-spacing:-.045em;font-weight:640;line-height:1.16;margin:7px 0 9px}
-.delta{gap:6px;color:#9af6c6;font-size:.93rem;font-weight:600}
+.delta{flex-wrap:wrap;gap:4px 9px;color:#9af6c6;font-size:.93rem;font-weight:600}
 .loss{color:#ffb8b7}
-.period{color:#c2dfd4;font-weight:400;font-size:.9rem;margin-left:3px}
+.period{color:#d2e9df;font-weight:500;font-size:.93rem}
 .heroFoot{margin-top:25px;padding-top:17px;border-top:1px solid #ceffe93a;gap:clamp(17px,3.3vw,55px)}
 .stat{display:grid;gap:3px;color:#c7e4d8;font-size:.87rem}
 .stat b{color:white;font-size:1.17rem;letter-spacing:-.02em}
@@ -624,9 +624,44 @@ function replayBar(){
  const finished=ix()===lastDay;
  return '<div class="replayBanner"><div class="info"><b class="up">Replay · '+fmtDate(stamp(),true)+'</b><small>'+(finished?'Final trading day':plural(lastDay-ix(),'day')+' left · Daily closes')+'</small></div><div class="flex">'+(finished?btn('restartReplay','Play again','btn compact'):iconBtn('autoplay',playing?'pause':'play',playing?'Pause replay':'Play one day every 4 seconds')+btn('next','Next day','btn compact'))+'</div></div>'
 }
+function balanceBreakdown(a, getPrice){
+ // The ledger stores cash and the cost of the remaining shares in cents.
+ const total=valueOf(a,getPrice);
+ const stockValue=total-a.cash;
+ const cost=Object.values(a.holdings).reduce((sum,h)=>sum+h.basis,0);
+ return {cash:a.cash,stockValue,total,cost,stockProfit:stockValue-cost};
+}
 function hero(){
- const total=portfolio(),gain=total-1000000,hidden=state.hide,mask=val=>hidden?'••••••':money(val/100);
- return '<section class="hero"><div class="heroArt">'+$('land').innerHTML+'</div><div class="heroLabel inline">Portfolio value '+iconBtn('hide',hidden?'eye-off':'eye',hidden?'Show balance':'Hide balance')+'</div><div class="amount num">'+mask(total)+'</div><div class="flex delta '+(gain<0?'loss':'')+'">'+ic(gain<0?'trending-down':'trending-up',19)+(hidden?'••••':dollars(gain/100)+' ('+(gain?sign(gain):'')+Math.abs(gain/10000).toFixed(2)+'%)')+'<span class="period">All time</span></div><div class="heroFoot"><div class="stat"><span>Available cash</span><b class="num">'+mask(account().cash)+'</b></div><div class="stat"><span>Invested</span><b class="num">'+mask(total-account().cash)+'</b></div><button class="performance" data-act="performance" aria-label="View performance">'+ic('chart-spline',18)+'<span>Performance</span></button></div></section>'
+ const {cash,stockValue,total,cost,stockProfit}=balanceBreakdown(account(),price);
+ const hidden=state.hide, mask=val=>hidden?'••••••':money(val/100);
+ const loss=stockProfit<0;
+ const change=stockProfit?dollars(stockProfit/100):money(0);
+ const rate=cost?' ('+percent(100*stockProfit/cost)+')':'';
+ return '<section class="hero" aria-label="Account balance">'+
+  '<div class="heroArt">'+$('land').innerHTML+'</div>'+
+  '<div class="heroLabel inline">Available cash '+iconBtn('hide',hidden?'eye-off':'eye',hidden?'Show balance':'Hide balance')+'</div>'+
+  '<div class="amount num">'+mask(cash)+'</div>'+
+  '<div class="flex delta num '+(loss?'loss':'')+'">'+
+    '<span class="period">'+(loss?'Stock loss':'Stock profit')+'</span>'+
+    '<span class="inline">'+(hidden?'••••':(stockProfit?ic(loss?'trending-down':'trending-up',18):'')+change+rate)+'</span>'+
+  '</div>'+
+  '<div class="heroFoot">'+
+    '<div class="stat"><span>Stock value</span><b class="num">'+mask(stockValue)+'</b></div>'+
+    '<div class="stat"><span>Total value</span><b class="num">'+mask(total)+'</b></div>'+
+    '<button class="performance" data-act="performance" aria-label="View performance">'+ic('chart-spline',18)+'<span>Performance</span></button>'+
+  '</div></section>';
+}
+function profitBreakdown(){
+ const a=account(), {cost,stockProfit}=balanceBreakdown(a,price);
+ const sold=a.history.reduce((sum,t)=>sum+(t.type==='sell'?t.profit:0),0);
+ const dividends=a.history.reduce((sum,t)=>sum+(t.type==='dividend'?t.amount:0),0);
+ const signed=v=>v?dollars(v/100):money(0);
+ return '<div class="mt">'+summary([
+  ['Paid for stocks you own',money(cost/100)],
+  [stockProfit<0?'Loss on those stocks':'Profit on those stocks',signed(stockProfit)],
+  [sold<0?'Loss from sales':'Profit from sales',signed(sold)],
+  ...(dividends?[['Dividends',money(dividends/100)]]:[])
+ ])+'</div>';
 }
 function chartData(s,r=range){
  if(!replay()&&graphs[s+r]?.pts?.length>=2&&(r!=='1D'||dateNY(graphs[s+r].time)===dateNY(quote(s).time))){
@@ -816,11 +851,11 @@ function performanceDialog(){
  let rows=[['Cash',account().cash],...Object.entries(account().holdings).map(([s,h])=>[s,cents(h.qty*price(s))])].filter(r=>r[1]>0);
  const colors=['#91a8ba','#0aaa73','#4385e8','#e59543','#8b71de','#ed6276','#38bfc5','#687b8f'];
  let acc=0;const gradient=rows.map(([s,v],i)=>{let x=acc;acc+=100*v/total;return colors[i%colors.length]+' '+x+'% '+acc+'%'}).join(',');
- dialog('Portfolio performance','<div class="quote"><div><b class="big">'+money(total/100)+'</b><div class="change '+color(gain)+'">'+dollars(gain/100)+' ('+percent(gain/10000)+') <span class="muted">All time</span></div></div>'+tabs(pRange,'prange')+'</div><div id="pchart" class="plot" tabindex="0" role="img" aria-label="Portfolio value over time"></div><p class="tiny muted mt">'+(account().history.length?'Includes cash and shares at saved price updates.':'Your balance stays flat until you buy a stock and its price moves.')+'</p><div class="divider"></div><h3>Portfolio breakdown</h3><div class="flex gap16 mt"><div class="pie" style="background:conic-gradient('+gradient+')"></div><div class="legend">'+rows.map(([s,v],i)=>'<div class="between sm"><span class="inline"><i class="dot" style="background:'+colors[i%colors.length]+'"></i>'+s+'</span><span>'+money(v/100)+' · '+(100*v/total).toFixed(1)+'%</span></div>').join('')+'</div></div>',true);
+ dialog('Portfolio performance','<div class="quote"><div><b class="big">'+money(total/100)+'</b><div class="change '+color(gain)+'">'+dollars(gain/100)+' ('+percent(gain/10000)+') <span class="muted">All time</span></div></div>'+tabs(pRange,'prange')+'</div><div id="pchart" class="plot" tabindex="0" role="img" aria-label="Portfolio value over time"></div><p class="tiny muted mt">'+(account().history.length?'Includes cash and shares at saved price updates.':'Your total value changes when the stocks you own move in price.')+'</p>'+profitBreakdown()+'<div class="divider"></div><h3>Portfolio breakdown</h3><div class="flex gap16 mt"><div class="pie" style="background:conic-gradient('+gradient+')"></div><div class="legend">'+rows.map(([s,v],i)=>'<div class="between sm"><span class="inline"><i class="dot" style="background:'+colors[i%colors.length]+'"></i>'+s+'</span><span>'+money(v/100)+' · '+(100*v/total).toFixed(1)+'%</span></div>').join('')+'</div></div>',true);
  chartState=pts;drawPlot('pchart',pts,pts.at(-1)[1]>=pts[0][1],pRange,true)
 }
 function help(){
- dialog('How PaperStock works','<div class="stack"><div><h3>Start with $10,000</h3><p>Use Explore or search for a company. Tap Buy, enter an amount, and review it. You can own part of a share. This game only uses practice money.</p></div><div><h3>Watch your balance</h3><p>Your portfolio is cash plus the current value of all your shares. If you buy $100 of a stock and it rises 5%, you own $105 of it. Selling turns the shares back into cash.</p></div><div><h3>Read a chart</h3><p>Move over the line to see prices. Green means the stock went up over the selected period. Red means it went down. Watchlist percentages compare with the previous close.</p></div><div><h3>Play past days</h3><p>Replay gives you another $10,000. Buy a stock and tap Next day to reveal the next real closing price. Your regular portfolio stays separate.</p></div>'+btn('marketInfo','Prices and market hours','soft full')+'</div>')
+ dialog('How PaperStock works','<div class="stack"><div><h3>Start with $10,000</h3><p>Use Explore or search for a company. Tap Buy, enter an amount, and review it. You can own part of a share. This game only uses practice money.</p></div><div><h3>Watch your balance</h3><p>Buying $100 of stock takes $100 out of your available cash. If the stock rises to $105, you’ll see $5 in stock profit. Sell it and $105 goes back into cash. Total value is your cash plus what your stocks are worth. Open Performance to see profits and losses from sales.</p></div><div><h3>Read a chart</h3><p>Move over the line to see prices. Green means the stock went up over the selected period. Red means it went down. Watchlist percentages compare with the previous close.</p></div><div><h3>Play past days</h3><p>Replay gives you another $10,000. Buy a stock and tap Next day to reveal the next real closing price. Your regular portfolio stays separate.</p></div>'+btn('marketInfo','Prices and market hours','soft full')+'</div>')
 }
 function settings(){
  const row=(k,a,label,desc)=>btn(a,ic(k,21)+'<span class="grow">'+label+'<small>'+desc+'</small></span>'+ic('chevron-right',17),'menu');
@@ -858,7 +893,11 @@ function repaint(){
  repaintTimer=setTimeout(()=>{
  if(replay()||modal.open)return;
  if(page==='explore'||page==='watch'){if($('stockgrid'))$('stockgrid').innerHTML=gridContent(page==='watch');return}
- if(document.activeElement?.id==='pricePlot'||$('pricePlot')?.matches(':hover')){repaintTimer=setTimeout(repaint,1300);return;}
+ if(document.activeElement?.id==='pricePlot'||$('pricePlot')?.matches(':hover')){
+  // Keep stock profit current while the user is inspecting the chart.
+  if(page==='home'){const card=app.querySelector('.hero');if(card)card.outerHTML=hero()}
+  repaintTimer=setTimeout(repaint,1300);return;
+ }
  render()
  },170)
 }
