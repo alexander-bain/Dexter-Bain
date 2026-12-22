@@ -362,6 +362,60 @@ dialog{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}
 }
+.performance{min-width:0;max-width:42%}
+.performance span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.heroFoot .stat{flex:none}
+.fundModal #modalTitle{min-width:0}
+.fundModal>.between{margin-bottom:12px}
+.fundTitle{display:flex;align-items:center;gap:12px;letter-spacing:-.035em;line-height:1.2;overflow-wrap:anywhere}
+.fundIcon{display:inline-grid;place-items:center;flex:none;width:41px;height:41px;background:var(--tint);border-radius:13px}
+.field .fundIcon{margin-left:-10px;width:36px;height:36px}
+.fundPin b.truncate{display:block}
+.fundPin.fullFund{padding:12px 18px;border:1px solid var(--line);margin:0 0 16px;border-radius:15px}
+.fullFund .spark{max-width:240px;width:36%}
+.fundPin .right,.fundList .right{flex:none}
+.fundTools{flex-wrap:wrap;gap:10px}
+#fundSummary{padding-top:18px;margin-top:14px;border-top:1px solid var(--line);align-items:baseline;flex-wrap:wrap}
+#fundSummary b{display:block;margin-top:3px;letter-spacing:-.035em}
+.fundGain{font-size:1.38rem}
+.fundMeta{margin-top:8px;margin-bottom:17px}
+.fundSwitch{display:flex;padding:3px;background:var(--hover);border-radius:10px}
+.fundSwitch button{font-size:.88rem;min-height:32px;padding:4px 13px;border-radius:8px;color:var(--muted)}
+.fundSwitch [aria-pressed="true"]{background:var(--panel);box-shadow:0 1px 4px #13254018;color:var(--green)}
+#fundResult{padding:12px 0 2px;display:flex;gap:8px;align-items:center}
+#fundNote{margin:10px auto 0}
+#fundHoldings{margin-top:17px;padding-top:16px;border-top:1px solid var(--line)}
+.fundBar{display:flex;gap:2px;overflow:hidden;height:9px;border-radius:9px;margin:12px 0 4px}
+.fundBar span{min-width:1px}
+.fundList .item{min-height:60px;padding:10px 0}
+.fundList .right{min-width:95px}
+.profitDetails{margin-top:10px;border-top:1px solid var(--line);padding:16px 0 0}
+.profitDetails summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--green)}
+.fundEmpty{text-align:center;padding:16px 0}
+.fundEmpty p{margin:6px auto 16px}
+@media(max-width:620px){
+ #fundRanges{width:100%}
+ #fundSummary .big{font-size:1.69rem}
+ .fundGain{font-size:1.12rem}
+ .fundModal .fundTitle{font-size:1.17rem}
+ .fundModal .fundList .item{gap:8px}
+ .fundList .right{min-width:73px}
+ .fullFund .spark{width:20%}
+ .fundPin.fullFund{padding:12px}
+}
+@media(max-width:410px){
+ .fundPin .spark{display:none}
+ .fundList .logo{display:none}
+ #fundSummary .sm{font-size:.81rem}
+ #fundSummary .big{font-size:1.47rem}
+}
+@media(max-width:510px){
+ .heroFoot{flex-wrap:wrap;justify-content:space-between;gap:12px}
+ .heroFoot .stat{flex:1 1 auto}
+ .heroFoot .performance{width:100%;max-width:100%;padding:8px 12px}
+ .heroFoot .performance span{display:block}
+ .heroArt{height:78%}
+}
 </style></head>
 <body><header><div class="wrap top"><button class="brand" data-act="home" aria-label="PaperStock home"><svg width="36" height="36" viewBox="0 0 40 40"><path d="M1 15 39 3 26 38 15.8 24 32.8 8.5 12.6 21.1Z" fill="#08ac74"/><path d="M1 15 39 3 12.6 21.1Z" fill="#15bd83"/><path d="m15.8 24-1.6 11 7.8-4Z" fill="#007e54"/></svg>PaperStock</button><nav id="nav"></nav><div class="tools"><button class="searchbtn" data-act="search" aria-label="Search stocks"></button><button class="ic themetoggle" data-act="theme" aria-label="Change theme"></button><button class="avatar" data-act="settings" aria-label="Settings" title="Settings">D</button></div></div></header>
 <main id="app" class="wrap"></main><dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="toast" role="status"></div>
@@ -507,12 +561,12 @@ function valueOf(a,price){return Object.entries(a.holdings).reduce((v,[s,h])=>v+
 function snapshot(a,t,price,force=false){
  let value=valueOf(a,price),last=a.points.at(-1);
  if(!Number.isFinite(value)||t<last[0])return;
- if(last[0]===t)last[1]=value;
+ if(last[0]===t){last[1]=value;if(force)last[2]=true}
  else if(force||last[1]!==value||t-last[0]>=3600000){
-  if(!force&&a.points.length>1&&Math.floor(last[0]/60000)===Math.floor(t/60000))a.points[a.points.length-1]=[t,value];
-  else a.points.push([t,value]);
+  if(!force&&!last[2]&&a.points.length>1&&Math.floor(last[0]/60000)===Math.floor(t/60000))a.points[a.points.length-1]=[t,value];
+  else a.points.push(force?[t,value,true]:[t,value]);
  }
- if(a.points.length>6000)a.points=[...a.points.slice(0,3000).filter((p,i,ps)=>i===0||dateNY(p[0])!==dateNY(ps[i+1]?.[0]||0)),...a.points.slice(3000)];
+ if(a.points.length>6000)a.points=[...a.points.slice(0,3000).filter((p,i,ps)=>p[2]||i===0||dateNY(p[0])!==dateNY(ps[i+1]?.[0]||0)),...a.points.slice(3000)];
 }
 function previewOrder(a,s,type,amount,px,portion=0){
  const h=a.holdings[s]||{qty:0,basis:0},sell=type==='sell',worth=cents(h.qty*px);
@@ -631,24 +685,26 @@ function balanceBreakdown(a, getPrice){
  const cost=Object.values(a.holdings).reduce((sum,h)=>sum+h.basis,0);
  return {cash:a.cash,stockValue,total,cost,stockProfit:stockValue-cost};
 }
+const fundTitle=()=>account().fundName||'My fund';
+const signedMoney=n=>n?dollars(n/100):money(0);
+const signedRate=n=>Math.abs(n)<.00000001?'0.00%':Math.abs(n)<.005?sign(n)+'&lt;0.01%':percent(n);
 function hero(){
- const {cash,stockValue,total,cost,stockProfit}=balanceBreakdown(account(),price);
+ const {cash,stockValue,total}=balanceBreakdown(account(),price);
  const hidden=state.hide, mask=val=>hidden?'••••••':money(val/100);
- const loss=stockProfit<0;
- const change=stockProfit?dollars(stockProfit/100):money(0);
- const rate=cost?' ('+percent(100*stockProfit/cost)+')':'';
+ const gain=total-1000000,loss=gain<0;
+ const name=escapeHTML(account().fundName||'Performance');
  return '<section class="hero" aria-label="Account balance">'+
   '<div class="heroArt">'+$('land').innerHTML+'</div>'+
-  '<div class="heroLabel inline">Available cash '+iconBtn('hide',hidden?'eye-off':'eye',hidden?'Show balance':'Hide balance')+'</div>'+
-  '<div class="amount num">'+mask(cash)+'</div>'+
+  '<div class="heroLabel inline">Total value '+iconBtn('hide',hidden?'eye-off':'eye',hidden?'Show balance':'Hide balance')+'</div>'+
+  '<div class="amount num">'+mask(total)+'</div>'+
   '<div class="flex delta num '+(loss?'loss':'')+'">'+
-    '<span class="period">'+(loss?'Stock loss':'Stock profit')+'</span>'+
-    '<span class="inline">'+(hidden?'••••':(stockProfit?ic(loss?'trending-down':'trending-up',18):'')+change+rate)+'</span>'+
+    '<span class="period">'+(loss?'Total loss':'Total profit')+'</span>'+
+    '<span class="inline">'+(hidden?'••••':(gain?ic(loss?'trending-down':'trending-up',18):'')+signedMoney(gain)+' ('+signedRate(gain/10000)+')')+'</span>'+
   '</div>'+
   '<div class="heroFoot">'+
+    '<div class="stat"><span>Available cash</span><b class="num">'+mask(cash)+'</b></div>'+
     '<div class="stat"><span>Stock value</span><b class="num">'+mask(stockValue)+'</b></div>'+
-    '<div class="stat"><span>Total value</span><b class="num">'+mask(total)+'</b></div>'+
-    '<button class="performance" data-act="performance" aria-label="View performance">'+ic('chart-spline',18)+'<span>Performance</span></button>'+
+    '<button class="performance" data-act="performance" title="View performance" aria-label="View performance'+(account().fundName?' for '+name:'')+'">'+ic('chart-spline',18)+'<span>'+name+'</span></button>'+
   '</div></section>';
 }
 function profitBreakdown(){
@@ -688,9 +744,12 @@ function line(coords){
 }
 function spark(s){
  const pts=(replay()?null:graphs[s+'1D']?.pts)||historic(s,ix(),'1M').slice(-26);
+ return miniLine(pts,dayChange(s));
+}
+function miniLine(pts,change){
  const v=pts.map(p=>p[1]),low=Math.min(...v),span=Math.max(...v)-low||1;
  const d=line(v.map((n,i)=>[+(i*100/(v.length-1||1)).toFixed(1),+(32-28*(n-low)/span).toFixed(1)]));
- return '<span class="spark '+color(dayChange(s))+'" aria-hidden="true"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>';
+ return '<span class="spark '+color(change)+'" aria-hidden="true"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>';
 }
 function item(s,kind='stock'){
  let h=account().holdings[s],held=kind==='holding',manage=kind==='manage';
@@ -698,7 +757,7 @@ function item(s,kind='stock'){
  return '<button class="item" data-act="'+(manage?'bookmark':'detail')+'" data-s="'+s+'">'+logo(s)+'<span class="grow"><b>'+s+'</b><small class="truncate">'+(held?units(h.qty)+' shares':CATALOG[s][0])+'</small></span>'+(manage?'':spark(s))+'<span class="right num"><b>'+(held&&state.hide?'••••':money(v))+'</b><span class="pct '+color(change)+'">'+percent(change)+'</span></span>'+(manage?'<span class="circle">'+ic(state.watch.includes(s)?'check':'plus',17)+'</span>':'')+'</button>';
 }
 function watchPanel(){
- return '<section class="panel watch"><div class="between"><h2>Watchlist</h2>'+iconBtn('manage','plus','Edit watchlist')+'</div><div class="watchlist">'+(state.watch.length?state.watch.slice(0,6).map(s=>item(s)).join(''):'<p class="muted sm mb">Use + to add a stock to follow here.</p>')+'</div>'+btn('watch','View watchlist','link lastlink')+'</section>';
+ return '<section class="panel watch"><div class="between"><h2>Watchlist</h2>'+iconBtn('manage','plus','Edit watchlist')+'</div><div class="watchlist">'+fundPin()+(state.watch.length?state.watch.slice(0,6).map(s=>item(s)).join(''):'<p class="muted sm mb">Use + to add a stock to follow here.</p>')+'</div>'+btn('watch','View watchlist','link lastlink')+'</section>';
 }
 function holdingsPanel(){
  const list=Object.keys(account().holdings);
@@ -718,19 +777,19 @@ function pricePanel(s){
  let asOf=replay()?'Replay · '+fmtDate(q.time,true):!hasCurrentQuote(q)?'Saved · '+fmtDate(q.time,true):!marketAt().open?'At close · '+fmtDate(q.time,true):'As of '+clock(q.time)+' ET';
  return '<section class="panel stockpanel"><div class="between '+(h?'hasShares':'')+'">'+identity(s,page==='home')+'<div class="flex">'+bookmark(s)+(h?btn('sell','Sell','outline',s):'')+btn('buy','Buy','btn',s)+'</div></div><div class="quote"><div><strong class="num">'+money(q.price)+'</strong><div class="change '+color(diff)+'">'+ic(diff<0?'trending-down':'trending-up',16)+dollars(diff)+' ('+percent(pct)+') <span class="muted">'+label+'</span></div></div>'+tabs(range)+'</div>'+(note?'<div class="chartNotice">'+note+'</div>':'')+'<div class="plot" tabindex="0" role="img" id="pricePlot" aria-label="'+s+' share price. Use left and right keys to inspect prices."></div><div class="between underchart">'+btn('marketInfo',ic('clock-3',15)+asOf,'muted inline')+(page==='home'?btn('detail','Stock details','link',s):btn('refresh',ic('refresh-cw',15)+'Refresh','link',s))+'</div></section>'
 }
-function drawPlot(id,pts,positive,period,small=false){
+function drawPlot(id,pts,positive,period,small=false,asPercent=false){
  const el=$(id);if(!el||!pts.length)return;
  let width=el.clientWidth||620,height=small?180:width<450?198:224,left=5,right=width-(Math.max(...pts.map(p=>p[1]))>=1000?67:54),top=15,base=height-33;
  if(right<60)return;
  const values=pts.map(p=>p[1]),hi=Math.max(...values),lo=Math.min(...values);
- const pad=(hi-lo)*.1||Math.max(1,hi*.002),max=hi+pad,min=lo-pad;
+ const pad=(hi-lo)*.1||(asPercent ? 0.1 : Math.max(1,hi*.002)),max=hi+pad,min=lo-pad;
  const coords=pts.map(([t,n],i)=>[+(pts.length===1?right:left+(right-left)*i/(pts.length-1)).toFixed(2),+(base-(n-min)/(max-min)*(base-top)).toFixed(2)]);
  if(pts.length===1)coords.unshift([left,coords[0][1]]);
  const d=line(coords),col=positive?'var(--accent)':'var(--red)',[ex,ey]=coords.at(-1);
  let grid='';
  for(let i=0;i<5;i++){
   const y=top+(base-top)*i/4,v=max-(max-min)*i/4;
-  grid+='<line x1="0" x2="'+right+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-dasharray="4 4"/><text text-anchor="end" x="'+(width-1)+'" y="'+(y+4)+'">$'+v.toLocaleString('en-US',{maximumFractionDigits:max-min<5?2:max-min<14?1:0})+'</text>';
+  grid+='<line x1="0" x2="'+right+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-dasharray="4 4"/><text text-anchor="end" x="'+(width-1)+'" y="'+(y+4)+'">'+(asPercent?'':'$')+v.toLocaleString('en-US',{maximumFractionDigits:max-min<5?2:max-min<14?1:0})+(asPercent?'%':'')+'</text>';
  }
  const count=Math.min(pts.length,width<470?4:6),same=dateNY(pts[0][0])===dateNY(pts.at(-1)[0]);
  for(let i=0;i<count;i++){
@@ -741,7 +800,7 @@ function drawPlot(id,pts,positive,period,small=false){
  el.style.height=height+'px';
  el.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><linearGradient id="shade'+id+'" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+col+'" stop-opacity=".25"/><stop offset="1" stop-color="'+col+'" stop-opacity=".015"/></linearGradient></defs>'+grid+'<path d="'+d+' L'+ex+' '+base+' L'+left+' '+base+' Z" fill="url(#shade'+id+')"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+ex+'" cy="'+ey+'" r="9" fill="'+col+'" opacity=".16"/><circle cx="'+ex+'" cy="'+ey+'" r="4.6" fill="'+col+'" stroke="var(--panel)" stroke-width="1.5"/></svg><div class="markline" hidden><span></span></div><div class="tip" hidden></div>';
  let idx=pts.length-1;const tip=el.querySelector('.tip'),pointer=el.querySelector('.markline');
- function show(n){idx=Math.max(0,Math.min(n,pts.length-1));const [t,p]=pts[idx],[x,y]=coords[pts.length===1?1:idx];tip.hidden=pointer.hidden=false;pointer.style.left=x+'px';pointer.firstChild.style.cssText='background:'+col+';top:'+(y-16)+'px';tip.innerHTML='<b>'+money(p)+'</b>'+fmtDate(t,true)+' · '+clock(t)+' ET';tip.style.left=Math.max(0,Math.min(width-tip.offsetWidth,x-tip.offsetWidth/2))+'px';tip.style.top=(y<75?y+15:y-71)+'px'}
+ function show(n){idx=Math.max(0,Math.min(n,pts.length-1));const [t,p]=pts[idx],[x,y]=coords[pts.length===1?1:idx];tip.hidden=pointer.hidden=false;pointer.style.left=x+'px';pointer.firstChild.style.cssText='background:'+col+';top:'+(y-16)+'px';tip.innerHTML='<b>'+(asPercent?signedRate(p):money(p))+'</b>'+fmtDate(t,true)+' · '+clock(t)+' ET';tip.style.left=Math.max(0,Math.min(width-tip.offsetWidth,x-tip.offsetWidth/2))+'px';tip.style.top=(y<75?y+15:y-71)+'px'}
  el.onpointermove=el.onpointerdown=e=>show(Math.round((e.clientX-el.getBoundingClientRect().left-left)/(right-left)*(pts.length-1)));
  el.onpointerleave=el.onblur=()=>{tip.hidden=pointer.hidden=true};
  el.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(idx+(e.key==='ArrowLeft'?-1:1))}if(e.key==='Escape')el.onblur()};
@@ -751,10 +810,11 @@ const matches=(s,q)=>[s,CATALOG[s][0],CATALOG[s][1],s==='GOOGL'?'Google YouTube'
 const symbols=Object.keys(CATALOG);
 function gridContent(isWatch){
  const list=(isWatch?state.watch:symbols).filter(s=>(isWatch||category==='All'||CATALOG[s][1]===category)&&matches(s,filter));
- return list.length?'<div class="stockgrid">'+list.map(s=>'<div class="tile panel"><button class="full" data-act="detail" data-s="'+s+'"><span class="identity flex">'+logo(s)+'<span class="grow"><b class="truncate">'+CATALOG[s][0]+'</b><small>'+s+'</small></span></span><span class="between bottom"><span><b>'+money(price(s))+'</b><span class="pct '+color(dayChange(s))+'" style="display:block">'+percent(dayChange(s))+'</span></span>'+spark(s)+'</span></button>'+bookmark(s)+'</div>').join('')+'</div>':'<div class="panel empt" style="padding:38px"><div class="circle">'+ic('search',25)+'</div><h2>'+(isWatch&&!state.watch.length?'Your watchlist is empty':'No stocks found')+'</h2><p>'+(isWatch&&!state.watch.length?'Bookmark a stock to keep it here.':'Try another company name or ticker.')+'</p>'+btn('explore','Explore all stocks','btn')+'</div>';
+ const pin=isWatch?fundPin(true):'';
+ return pin+(list.length?'<div class="stockgrid">'+list.map(s=>'<div class="tile panel"><button class="full" data-act="detail" data-s="'+s+'"><span class="identity flex">'+logo(s)+'<span class="grow"><b class="truncate">'+CATALOG[s][0]+'</b><small>'+s+'</small></span></span><span class="between bottom"><span><b>'+money(price(s))+'</b><span class="pct '+color(dayChange(s))+'" style="display:block">'+percent(dayChange(s))+'</span></span>'+spark(s)+'</span></button>'+bookmark(s)+'</div>').join('')+'</div>':pin?'':'<div class="panel empt" style="padding:38px"><div class="circle">'+ic('search',25)+'</div><h2>'+(isWatch&&!state.watch.length?'Your watchlist is empty':'No stocks found')+'</h2><p>'+(isWatch&&!state.watch.length?'Bookmark a stock to keep it here.':'Try another company name or ticker.')+'</p>'+btn('explore','Explore all stocks','btn')+'</div>');
 }
 function explore(isWatch){
- return '<div class="explorebar"><label class="field grow">'+ic('search')+'<input id="filter" placeholder="Search by company or ticker" type="search" aria-label="Filter stocks" value="'+escapeHTML(filter)+'"></label>'+(isWatch?btn('manage',ic('plus',17)+'Add','btn'):'')+'</div>'+(!isWatch?'<div class="filters">'+['All',...new Set(symbols.map(s=>CATALOG[s][1]))].map(c=>btn('category',c,'pill '+(category===c?'selected':''),c)).join('')+'</div>':'')+'<div id="stockgrid">'+gridContent(isWatch)+'</div><p class="mt center tiny muted">Percentages show the change from the previous close.</p>';
+ return '<div class="explorebar"><label class="field grow">'+ic('search')+'<input id="filter" placeholder="Search by company or ticker" type="search" aria-label="Filter stocks" value="'+escapeHTML(filter)+'"></label>'+(isWatch?btn('manage',ic('plus',17)+'Add','btn'):'')+'</div>'+(!isWatch?'<div class="filters">'+['All',...new Set(symbols.map(s=>CATALOG[s][1]))].map(c=>btn('category',c,'pill '+(category===c?'selected':''),c)).join('')+'</div>':'')+'<div id="stockgrid">'+gridContent(isWatch)+'</div><p class="mt center tiny muted">Individual stocks show the change from the previous close.</p>';
 }
 function historyPage(){
  let hist=account().history.slice().sort((a,b)=>b.t-a.t);
@@ -842,20 +902,156 @@ function confirmTrade(){
  try{transact(account(),o.tx,stamp());snapshot(account(),stamp(),price,true)}catch(e){dialog('Trade unavailable','<p>'+escapeHTML(e.message)+'</p>');return}
  order=null;state.focus=o.s;persist();modal.close();render();toast((o.type==='buy'?'Bought ':'Sold ')+money(o.tx.amount/100)+' of '+o.s);refresh();
 }
+// Reconstruct invested dollars at each saved valuation, including accounts
+// created before the fund view. Trades move dollars between stocks and cash.
+// Only a change in total wealth earns a return on the preceding stock value.
+function fundHistory(a,now,total){
+ const events=a.history.filter(e=>['buy','sell','dividend'].includes(e.type)).sort((a,b)=>a.t-b.t);
+ const first=events.find(e=>e.type==='buy');
+ if(!first)return [];
+ const points=a.points.filter(([t])=>t>=first.t&&t<=now);
+ if(!points.length||points.at(-1)[0]<now)points.push([now,total]);
+ else points[points.length-1]=[now,total];
+ const history=[];
+ let cash=1000000,priorTotal=1000000,priorStocks=0,index=1,i=0;
+ for(const [t,value] of points){
+  let bought=0;
+  while(i<events.length&&events[i].t<=t){
+   const e=events[i++];
+   if(e.type==='buy'){cash-=e.amount;bought+=e.amount}
+   else cash+=e.amount;
+  }
+  const exposure=priorStocks||bought;
+  if(!history.length&&first.t<t)history.push([first.t,first.amount,1]);
+  if(exposure>0)index*=Math.max(0,1+(value-priorTotal)/exposure);
+  priorStocks=Math.max(0,value-cash);
+  priorTotal=value;
+  history.push([t,priorStocks,index]);
+ }
+ // The latest account is authoritative, including any applied dividends.
+ if(history.length)history.at(-1)[1]=total-a.cash;
+ return history;
+}
+function fundWindow(history,period,kind){
+ if(!history.length)return {points:[],rate:0};
+ const days={'1D':1,'1W':7,'1M':31,'3M':92,'1Y':365,'5Y':1826};
+ const cutoff=days[period]?history.at(-1)[0]-days[period]*86400000:0;
+ let start=history.findIndex(row=>row[0]>=cutoff);
+ if(start>0&&history[start][0]>cutoff)start--;
+ const selected=history.slice(Math.max(start,0));
+ const base=period==='All'?1:selected[0][2];
+ const rate=n=>base?100*(n/base-1):0;
+ return {points:selected.map(([t,v,n])=>[t,kind==='return'?rate(n):v/100]),rate:rate(selected.at(-1)[2])};
+}
+function fundData(){
+ const a=account(),total=portfolio(),now=stamp();
+ const holdings=Object.entries(a.holdings).map(([s,h])=>({s,v:cents(h.qty*price(s)),basis:h.basis})).sort((a,b)=>b.v-a.v);
+ const value=total-a.cash;
+ const saved=a.points.at(-1);
+ const end=saved&&saved[1]===total&&(!replay()||saved[0]===now)?saved[0]:now;
+ return {holdings,value,history:fundHistory(a,end,total),gain:value-holdings.reduce((sum,h)=>sum+h.basis,0)};
+}
+function fundIcon(){
+ return '<span class="fundIcon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><rect x="2" y="14" width="6" height="10" rx="2" fill="#86e7ba"/><rect x="10" y="8" width="6" height="16" rx="2" fill="#26be88"/><rect x="18" y="2" width="6" height="22" rx="2" fill="#007d56"/></svg></span>';
+}
+function fundPin(full=false){
+ if(!account().watchFund)return '';
+ const {value,holdings,history}=fundData(),{points,rate}=fundWindow(history,'All','return');
+ const name=escapeHTML(fundTitle());
+ if(full&&filter.trim()&&!fundTitle().toLowerCase().includes(filter.trim().toLowerCase()))return '';
+ const summary=state.hide?'••••':money(value/100);
+ const change=state.hide||!points.length?'':signedRate(rate);
+ return '<button class="item fundPin'+(full?' fullFund panel':'')+'" data-act="performance">'+fundIcon()+
+  '<span class="grow"><b class="truncate">'+name+'</b><small class="truncate">'+plural(holdings.length,'stock')+' · All time</small></span>'+
+  (points.length>1&&!state.hide?miniLine(points,rate):'')+
+  '<span class="right num"><b>'+summary+'</b><span class="pct '+color(rate)+'">'+change+'</span></span></button>';
+}
+let chartKind='return';
+function fundNameForm(){
+ const a=account();
+ dialog(a.fundName?'Rename your fund':'Name your fund',
+  '<form id="fundNameForm"><label class="field">'+fundIcon()+'<input id="fundName" aria-label="Fund name" placeholder="My fund" maxlength="32" autocomplete="off" required value="'+escapeHTML(a.fundName||'')+'"></label>'+
+  '<p class="muted sm mt">Saved in this browser for your '+(replay()?'replay':'main')+' account.'+(a.watchFund===undefined?' Your fund will appear in your watchlist.':'')+'</p>'+
+  '<div class="flex mt"><button type="button" class="outline" data-act="cancelName">Cancel</button><button class="btn grow" type="submit" id="saveFund">Save name</button></div></form>');
+ $('saveFund').disabled=!$('fundName').value.trim();
+ $('fundName').focus();$('fundName').select();
+}
+function saveFundName(){
+ const name=$('fundName').value.trim().replace(/\s+/g,' ');
+ if(!name||name.length>32)return;
+ const a=account();
+ a.fundName=name;
+ if(a.watchFund===undefined)a.watchFund=true;
+ persist();render();performanceDialog();
+}
+function watchButton(){
+ const on=!!account().watchFund;
+ return '<button class="'+(on?'soft':'outline')+' compact" data-act="watchFund" aria-pressed="'+on+'">'+ic('bookmark',16,on)+(on?'Watching':'Watch')+'</button>';
+}
+function fundRows(holdings,value){
+ if(!holdings.length)return '<div class="fundEmpty"><h3>'+(account().history.length?'No stocks held right now':'Your first stock starts the chart')+'</h3><p class="muted sm">Every stock you buy joins this fund automatically.</p>'+btn('explore','Explore stocks','btn compact')+'</div>';
+ const swatches=['#0daa77','#4386e6','#ef9f3f','#9271dc','#e56382','#32bec3','#61758e'];
+ const share=v=>value?100*v/value:0;
+ const bar=holdings.map(({v},i)=>'<span style="width:'+share(v)+'%;background:'+swatches[i%swatches.length]+'"></span>').join('');
+ return '<div class="between"><h3>Inside your fund</h3><small>'+plural(holdings.length,'stock')+'</small></div>'+
+  '<div class="fundBar" aria-hidden="true">'+bar+'</div>'+
+  '<div class="fundList">'+holdings.map(({s,v,basis},i)=>
+   '<button class="item" data-act="detail" data-s="'+s+'"><span class="dot" style="background:'+swatches[i%swatches.length]+'"></span>'+logo(s,'mini')+
+   '<span class="grow"><b>'+s+'</b><small class="truncate">'+CATALOG[s][0]+'</small></span><span class="sm muted">'+share(v).toFixed(1)+'%</span>'+
+   '<span class="right num"><b>'+money(v/100)+'</b><span class="pct '+color(v-basis)+'">'+signedMoney(v-basis)+'</span></span></button>').join('')+'</div>';
+}
+function fundStatus(holdings){
+ if(replay())return 'Replay · '+fmtDate(stamp(),true);
+ if(!holdings.length)return 'Stocks only';
+ const oldest=Math.min(...holdings.map(h=>quote(h.s).time));
+ if(holdings.some(h=>!okToTrade(h.s)))return 'Some saved prices · '+fmtDate(oldest);
+ if(!marketAt().open)return 'At close · '+fmtDate(oldest);
+ return 'Prices from '+clock(oldest)+' ET';
+}
+function drawFund(){
+ if(!$('pchart')||!chartState?.length)return;
+ drawPlot('pchart',chartState,chartState.at(-1)[1]>=chartState[0][1],pRange,true,chartKind==='return');
+}
+function updateFundView(force=false){
+ if(!$('fundView'))return;
+ const {holdings,value,history,gain}=fundData();
+ const {points,rate}=fundWindow(history,pRange,chartKind);
+ const isReturn=chartKind==='return';
+ const span=pRange==='All'?'Since first buy':points.length?'Since '+fmtDate(points[0][0]):'';
+ const movement=points.length?points.at(-1)[1]-points[0][1]:0;
+ $('fundSummary').innerHTML='<div><div class="muted sm">Combined stock value</div><b class="big num">'+money(value/100)+'</b></div>'+
+  '<div class="right"><div class="muted sm">On current stocks</div><b class="fundGain num '+color(gain)+'">'+signedMoney(gain)+'</b></div>';
+ $('fundStamp').textContent=fundStatus(holdings);
+ if($('fundNext'))$('fundNext').disabled=ix()===lastDay;
+ $('fundChartArea').hidden=!points.length;
+ if(points.length){
+  $('fundResult').innerHTML='<b class="num '+color(isReturn?rate:movement)+'">'+(isReturn?signedRate(rate):signedMoney(cents(movement)))+'</b> <small>'+span+'</small>';
+  $('fundNote').textContent=points.length<2?'Your line will grow as prices change.':isReturn?'Return measures how your stocks performed. Buying more shares doesn’t count as profit.':'Value includes purchases and sales. Cash is excluded.';
+  chartState=points;
+  if(force||(!$('pchart').matches(':hover')&&document.activeElement!==$('pchart')))drawFund();
+ }
+ $('fundHoldings').innerHTML=fundRows(holdings,value);
+ $('fundProfit').innerHTML=profitBreakdown();
+}
 function performanceDialog(){
- if(!replay())snapshot(account(),stamp(),price,true);
- const total=portfolio(),gain=total-1000000,all=account().points;
- const cutoff=stamp()-({'1D':1,'1W':7,'1M':31,'3M':92,'1Y':365,'5Y':1826,All:100000})[pRange]*86400000;
- let pts=all.filter(p=>p[0]>=cutoff).map(p=>[p[0],p[1]/100]);
- const before=all.filter(p=>p[0]<cutoff).at(-1);if(before)pts.unshift([cutoff,before[1]/100]);if(!pts.length)pts=[[stamp(),total/100]];
- let rows=[['Cash',account().cash],...Object.entries(account().holdings).map(([s,h])=>[s,cents(h.qty*price(s))])].filter(r=>r[1]>0);
- const colors=['#91a8ba','#0aaa73','#4385e8','#e59543','#8b71de','#ed6276','#38bfc5','#687b8f'];
- let acc=0;const gradient=rows.map(([s,v],i)=>{let x=acc;acc+=100*v/total;return colors[i%colors.length]+' '+x+'% '+acc+'%'}).join(',');
- dialog('Portfolio performance','<div class="quote"><div><b class="big">'+money(total/100)+'</b><div class="change '+color(gain)+'">'+dollars(gain/100)+' ('+percent(gain/10000)+') <span class="muted">All time</span></div></div>'+tabs(pRange,'prange')+'</div><div id="pchart" class="plot" tabindex="0" role="img" aria-label="Portfolio value over time"></div><p class="tiny muted mt">'+(account().history.length?'Includes cash and shares at saved price updates.':'Your total value changes when the stocks you own move in price.')+'</p>'+profitBreakdown()+'<div class="divider"></div><h3>Portfolio breakdown</h3><div class="flex gap16 mt"><div class="pie" style="background:conic-gradient('+gradient+')"></div><div class="legend">'+rows.map(([s,v],i)=>'<div class="between sm"><span class="inline"><i class="dot" style="background:'+colors[i%colors.length]+'"></i>'+s+'</span><span>'+money(v/100)+' · '+(100*v/total).toFixed(1)+'%</span></div>').join('')+'</div></div>',true);
- chartState=pts;drawPlot('pchart',pts,pts.at(-1)[1]>=pts[0][1],pRange,true)
+ const a=account();
+ const title='<span class="fundTitle">'+fundIcon()+'<span>'+escapeHTML(fundTitle())+'</span></span>';
+ const edit='<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>';
+ const toggle=['return','value'].map(k=>'<button data-act="fundKind" data-s="'+k+'" aria-pressed="'+(chartKind===k)+'">'+(k==='return'?'Return':'Value')+'</button>').join('');
+ dialog(title,'<section id="fundView">'+
+  '<div class="between fundTools">'+btn('nameFund',edit+(a.fundName?'Rename':'Name fund'),'link')+'<span id="fundWatch">'+watchButton()+'</span></div>'+
+  '<div id="fundSummary" class="between" aria-live="polite"></div>'+
+  '<div class="between fundMeta"><span class="inline muted sm">'+ic('clock-3',15)+'<span id="fundStamp"></span></span>'+
+    (replay()?'<button class="soft compact" data-act="fundNext" id="fundNext">Next day</button>':'')+'</div>'+
+  '<div id="fundChartArea"><div class="between fundTools"><div class="fundSwitch">'+toggle+'</div><div id="fundRanges">'+tabs(pRange,'prange')+'</div></div>'+
+   '<div id="fundResult"></div><div id="pchart" class="plot" tabindex="0" role="img" aria-label="Combined stock '+chartKind+' over time. Use arrow keys to inspect."></div>'+
+   '<p class="tiny muted" id="fundNote"></p></div>'+
+  '<div id="fundHoldings"></div><details class="profitDetails"><summary>Profit breakdown</summary><div id="fundProfit"></div></details></section>',true);
+ modal.classList.add('fundModal');
+ updateFundView(true);
 }
 function help(){
- dialog('How PaperStock works','<div class="stack"><div><h3>Start with $10,000</h3><p>Use Explore or search for a company. Tap Buy, enter an amount, and review it. You can own part of a share. This game only uses practice money.</p></div><div><h3>Watch your balance</h3><p>Buying $100 of stock takes $100 out of your available cash. If the stock rises to $105, you’ll see $5 in stock profit. Sell it and $105 goes back into cash. Total value is your cash plus what your stocks are worth. Open Performance to see profits and losses from sales.</p></div><div><h3>Read a chart</h3><p>Move over the line to see prices. Green means the stock went up over the selected period. Red means it went down. Watchlist percentages compare with the previous close.</p></div><div><h3>Play past days</h3><p>Replay gives you another $10,000. Buy a stock and tap Next day to reveal the next real closing price. Your regular portfolio stays separate.</p></div>'+btn('marketInfo','Prices and market hours','soft full')+'</div>')
+ dialog('How PaperStock works','<div class="stack"><div><h3>Start with $10,000</h3><p>Use Explore or search for a company. Tap Buy, enter an amount, and review it. You can own part of a share. This game only uses practice money.</p></div><div><h3>Watch your balance</h3><p>Total value is your available cash plus what your stocks are worth. Buy $100 of stock and you have $9,900 cash and $100 in shares. If they fall to $95, your total drops to $9,995. Selling moves $95 into cash. Your loss stays $5.</p></div><div><h3>Your personal fund</h3><p>Open Performance to name and watch your fund. It combines every stock you own and leaves out cash. Bigger holdings have a bigger effect. See how your stocks did under Return, or choose Value to see what they were worth together.</p></div><div><h3>Read a chart</h3><p>Move over the line to see prices. Green means the stock went up over the selected period. Red means it went down. Watchlist percentages compare with the previous close.</p></div><div><h3>Play past days</h3><p>Replay gives you another $10,000. Buy a stock and tap Next day to reveal the next real closing price. Your regular portfolio stays separate.</p></div>'+btn('marketInfo','Prices and market hours','soft full')+'</div>')
 }
 function settings(){
  const row=(k,a,label,desc)=>btn(a,ic(k,21)+'<span class="grow">'+label+'<small>'+desc+'</small></span>'+ic('chevron-right',17),'menu');
@@ -871,8 +1067,8 @@ function replayDialog(){
 function resetDialog(){
  dialog(replay()?'Restart replay?':'Reset your portfolio?','<p>This clears the '+(replay()?'replay':'main')+' account’s holdings and history. You’ll start again with $10,000. Your watchlist and other account stay saved.</p><div class="flex mt">'+btn('close','Cancel','outline grow')+btn('resetYes','Start over','btn grow')+'</div>')
 }
-function advance(){
- if(!replay()||ix()>=lastDay||modal.open){stop();return}
+function advance(inFund=false){
+ if(!replay()||ix()>=lastDay||(modal.open&&!inFund)){stop();return}
  state.ix++;snapshot(account(),stamp(),price,true);persist();if(ix()===lastDay){stop();toast('Replay complete · '+dollars((portfolio()-1000000)/100)+' total return')}render()
 }
 async function remote(url){
@@ -891,11 +1087,12 @@ let repaintTimer,cacheTimer;
 function repaint(){
  clearTimeout(repaintTimer);
  repaintTimer=setTimeout(()=>{
- if(replay()||modal.open)return;
+ if(replay())return;
+ if(modal.open){if($('fundView'))updateFundView();return}
  if(page==='explore'||page==='watch'){if($('stockgrid'))$('stockgrid').innerHTML=gridContent(page==='watch');return}
  if(document.activeElement?.id==='pricePlot'||$('pricePlot')?.matches(':hover')){
   // Keep stock profit current while the user is inspecting the chart.
-  if(page==='home'){const card=app.querySelector('.hero');if(card)card.outerHTML=hero()}
+  if(page==='home'){const card=app.querySelector('.hero');if(card)card.outerHTML=hero();const pin=app.querySelector('.fundPin');if(pin)pin.outerHTML=fundPin()}
   repaintTimer=setTimeout(repaint,1300);return;
  }
  render()
@@ -961,15 +1158,22 @@ document.addEventListener('click',async e=>{
  case 'help':help();break;
  case 'settings':settings();break;
  case 'marketInfo':marketInfo();break;
- case 'performance':pRange='All';performanceDialog();break;
- case 'prange':pRange=s;performanceDialog();break;
+ case 'performance':pRange='All';chartKind='return';performanceDialog();refresh();break;
+ case 'nameFund':fundNameForm();break;
+ case 'cancelName':performanceDialog();break;
+ case 'watchFund':
+  account().watchFund=!account().watchFund;persist();render();
+  $('fundWatch').innerHTML=watchButton();$('fundWatch').querySelector('button').focus({preventScroll:true});break;
+ case 'fundKind':chartKind=s;document.querySelectorAll('[data-act="fundKind"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===s)));updateFundView(true);break;
+ case 'prange':pRange=s;$('fundRanges').innerHTML=tabs(pRange,'prange');updateFundView(true);break;
+ case 'fundNext':if(replay()&&ix()<lastDay){advance(true);updateFundView(true)}break;
  case 'range':range=s;if(!replay())update(nowSymbol(),range);render();break;
  case 'replay':replayDialog();break;
  case 'enterReplay':case 'exitReplay':state.mode=a==='enterReplay'?'replay':'market';persist();go('home');break;
  case 'autoplay':if(playing)stop();else playing=setInterval(advance,4000);render();break;
  case 'next':stop();advance();break;
  case 'reset':case 'restartReplay':resetDialog();break;
- case 'resetYes':if(replay()){state.ix=20;state.replay=initialAccount(closeAt(calendarDays[20]))}else state.market=initialAccount();persist();go('home');toast('Fresh start · $10,000.00');break;
+ case 'resetYes':{const {fundName,watchFund}=account();if(replay()){state.ix=20;state.replay=initialAccount(closeAt(calendarDays[20]))}else state.market=initialAccount();Object.assign(account(),{fundName,watchFund})}persist();go('home');toast('Fresh start · $10,000.00');break;
  case 'buy':case 'sell':tradeDialog(a,s);break;
  case 'amount':{
   const sell=order.type==='sell',amt=sell?Math.round(cents(account().holdings[order.s].qty*order.px)*(+s+1)/4)/100:[10,50,100,500,1000][+s];
@@ -981,8 +1185,9 @@ document.addEventListener('click',async e=>{
  case 'refresh':if(replay()){toast('Use Next day to advance prices.');break}node.disabled=true;await update(s,range,true);render();toast(okToTrade(s)?'Latest available price · '+fmtDate(quote(s).time):'Still showing the last saved price');break;
  }
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='orderForm')review()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fundNameForm')saveFundName();else if(e.target.id==='orderForm')review()});
 document.addEventListener('input',e=>{
+ if(e.target.id==='fundName')$('saveFund').disabled=!e.target.value.trim();
  if(e.target.id==='query')updateResults();
  if(e.target.id==='filter'){filter=e.target.value;$('stockgrid').innerHTML=gridContent(page==='watch')}
  if(e.target.id==='amount'){document.querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'));tradePreview()}
@@ -993,8 +1198,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!modal.open&&page==='detail')go('back')
 });
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
-modal.addEventListener('close',()=>{modal.innerHTML='';if(page!=='explore'&&page!=='watch')render()});
-window.addEventListener('resize',()=>{drawMain();if($('pchart')&&chartState)drawPlot('pchart',chartState,chartState.at(-1)[1]>=chartState[0][1],pRange,true)});
+modal.addEventListener('close',()=>{modal.innerHTML='';if(page!=='explore'&&page!=='watch')render();else if($('stockgrid'))$('stockgrid').innerHTML=gridContent(page==='watch')});
+window.addEventListener('resize',()=>{drawMain();drawFund()});
 window.addEventListener('storage',e=>{if(e.key===key&&catchUp()){stop();if(modal.open)modal.close();render()}if(e.key===feedKey){quotes=read(feedKey,quotes);repaint()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if(replay())render()}else{catchUp();render();refresh()}});
 if(!read(key,null))persist();
