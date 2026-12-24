@@ -11,10 +11,10 @@ const reply = (obj,sources=[]) => ({ok:true,json:async()=>({status:"completed",o
   { type:"web_search_call",action:{sources} },
   { type:"message",content:[{ type:"output_text",text:JSON.stringify(obj) }] }
 ]})});
-function setup(request,clock=()=>now,key="test-only") {
+function setup(request,clock=()=>now,key="test-only", initial=id=>({...calls[id],ai:false})) {
   let get;
   registerStockRoutes({get(path,fn){assert.equal(path,"/api/stock/guide/:id");get=fn}},
-    {request,clock,getKey:()=>key});
+    {request,clock,getKey:()=>key,initial});
   return async (id,method="GET") => {
     const res = { statusCode:200, set(){}, status(n){this.statusCode=n;return this}, json(data){this.data=data} };
     await get({method,params:{id}},res);
@@ -126,11 +126,23 @@ test("delayed earnings response cannot overwrite a different stock",async t=>{
   const saved=globalThis.document;
   globalThis.document={hidden:false,getElementById:()=>card};
   t.after(()=>{globalThis.document=saved});
-  t.mock.method(globalThis,"fetch",async()=>({ok:true,json:async()=>({...calls.AAPL,ai:true})}));
+  const update={...calls.AAPL,date:"2027-02-01",period:"Q1 2027",summary:"Updated test call after the chart changed.",ai:true};
+  t.mock.method(globalThis,"fetch",async()=>({ok:true,json:async()=>update}));
   const guide=createGuide({escapeHTML:s=>s,replayDay:()=>null});
   guide.watch("AAPL");
   card.dataset.symbol="META";card.innerHTML="Meta recap";
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(card.innerHTML,"Meta recap");
-  assert.match(guide.callCard("AAPL"),/OpenAI summary/);
+  assert.match(guide.callCard("AAPL"),/Updated test call/);
+});
+
+test("reviewed calls do not consume another API request before refresh is due",async()=>{
+  let requests=0;
+  const get=setup(async()=>{requests++;return reply({})},()=>now,"test-only",id=>calls[id]);
+  for(const id of Object.keys(calls)){
+    const row=(await get(id)).data;
+    assert.equal(row.ai,true,id);
+    assert.equal(row.summary,calls[id].summary);
+  }
+  assert.equal(requests,0);
 });

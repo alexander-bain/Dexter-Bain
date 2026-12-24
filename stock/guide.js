@@ -31,7 +31,7 @@ export function createGuide({ dialog, escapeHTML, money, replayDay }) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),80000);
     try {
-      const res = await fetch(service + id + "?v=2", { signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      const res = await fetch(service + id + "?v=3", { signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer" });
       if (!res.ok) throw Error();
       const data = await res.json();
       if (!data.ai) throw Error();
@@ -39,6 +39,7 @@ export function createGuide({ dialog, escapeHTML, money, replayDay }) {
         if (!mixes.every(m => typeof data.explanations?.[m.id] === "string")) throw Error();
       } else {
         const seed = calls[id];
+        if (seed.ai && data.date === seed.date) data.summary = seed.summary;
         if (data.company !== seed.company || typeof data.summary !== "string" || data.date < seed.date ||
           !/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !/^Q[1-4] 20\d\d$/.test(data.period) ||
           !/^https:\/\/www\.fool\.com\/earnings\/call-transcripts\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\/$/.test(data.url) ||

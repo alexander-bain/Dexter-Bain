@@ -65,10 +65,13 @@ function grounded(text, facts) {
   return used.length > 0 && used.every(n => allowed.includes(n));
 }
 
+function due(row, now) {
+  return new Date(now).toISOString().slice(0,10) > checkedThrough && now - Date.parse(row.date) >= 60 * DAY;
+}
+
 async function explainCall(symbol, previous, now, request, key) {
   const today = new Date(now).toISOString().slice(0,10);
-  const oldEnough = now - Date.parse(previous.date) >= 60 * DAY;
-  const search = today > checkedThrough && oldEnough;
+  const search = due(previous, now);
   if (!search && previous.ai) return previous;
   const task = "Write a short recap of the completed quarterly earnings call for " + previous.company + " (" + symbol +
     "). Use 2 or 3 sentences under 50 words. Start with the company name. Tell what changed, compared to when, and one concrete detail from the call. State only reported facts. ";
@@ -108,7 +111,8 @@ async function explainMixes(request, key) {
 }
 
 export function registerStockRoutes(app, {
-  request = globalThis.fetch, getKey = () => process.env.OPENAI_API_KEY, clock = Date.now
+  request = globalThis.fetch, getKey = () => process.env.OPENAI_API_KEY, clock = Date.now,
+  initial = id => calls[id]
 } = {}) {
   // One entry per supported ticker, plus one for all five lessons. No free-form prompts.
   const cache = new Map(), active = new Map();
@@ -117,11 +121,13 @@ export function registerStockRoutes(app, {
     const id = req.params.id, lab = id === "mixes";
     if (!lab && !Object.hasOwn(calls,id)) return res.status(404).json({ error: "Unknown company" });
     const now = clock(), entry = cache.get(id);
-    const saved = entry?.value || (lab ? { ai:false } : { ...calls[id], ai:false });
-    const reply = data => {
+    const saved = entry?.value || (lab ? { ai:false } : initial(id));
+    // Reviewed OpenAI recaps ship with the game. Only research a new quarter when due.
+    if (!lab && saved.ai && !due(saved,now)) return reply(saved);
+    function reply(data) {
       res.set("Cache-Control", data.ai ? "public, max-age=900" : "public, max-age=60");
       res.json(data);
-    };
+    }
     if (entry && entry.until > now) return reply(saved);
     if (active.has(id)) return reply(await active.get(id));
     if (now - windowStart >= HOUR) { windowStart = now; used = 0; }
