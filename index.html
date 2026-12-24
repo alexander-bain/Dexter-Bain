@@ -587,7 +587,7 @@
     <section class="library" id="gamesArea">
       <div class="library-heading">
         <div>
-          <p class="section-kicker">33 apps</p>
+          <p class="section-kicker" id="gamesCount">35 apps</p>
           <h2 class="section-title">Pick something fun.</h2>
         </div>
         <div class="search-wrap">
@@ -944,6 +944,7 @@
         visibleCount += isMatch ? 1 : 0;
       });
 
+      document.getElementById("gamesCount").textContent = visibleCount + (visibleCount === 1 ? " app" : " apps");
       emptySearch.classList.toggle("is-visible", visibleCount === 0);
     }
 

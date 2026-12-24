@@ -14,7 +14,7 @@ export const calls = {
     "date": "2026-11-17",
     "period": "Q3 2027",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/11/18/nvidia-nvda-q3-2027-earnings-call-transcript/",
-    "summary": "NVIDIA more than doubled its sales in a year. Most of the money came from data centers, the buildings full of computers that run tools like AI chatbots."
+    "summary": "NVIDIA’s sales rose 103% from a year earlier. Data centers, the buildings full of computers that run AI tools, accounted for $107.6 billion of its $115.8 billion in sales."
   },
   "TSLA": {
     "company": "Tesla",
@@ -70,7 +70,7 @@ export const calls = {
     "date": "2026-12-17",
     "period": "Q2 2027",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/12/18/nike-nke-q2-2027-earnings-call-transcript/",
-    "summary": "Nike’s sales fell 11% from a year earlier. Making its products cost less, but the drop in sales still pushed profit from running the business down 18%."
+    "summary": "Nike’s sales fell 11% from a year earlier. Profit from running its business fell 18%. Nike spent less on making its products."
   },
   "MCD": {
     "company": "McDonald’s",
@@ -154,7 +154,7 @@ export const calls = {
     "date": "2026-11-24",
     "period": "Q3 2026",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/11/24/dicks-dks-q3-2026-earnings-call-transcript/",
-    "summary": "DICK’S reported 23.2% more sales than a year earlier, partly because it counted five more weeks of Foot Locker sales. At existing DICK’S stores, sales grew 2.6%."
+    "summary": "DICK’S reported 23.2% more sales than a year earlier. This quarter included five extra weeks of Foot Locker sales compared with last year. At existing DICK’S stores, sales grew 2.6%."
   },
   "PLTR": {
     "company": "Palantir",
@@ -182,21 +182,21 @@ export const calls = {
     "date": "2026-10-28",
     "period": "Q3 2026",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/10/29/chipotle-cmg-q3-2026-earnings-call-transcript/",
-    "summary": "Chipotle’s sales grew 9.6% in a year, helped by new restaurants. At existing locations, customers placed more orders and spent a little more per order."
+    "summary": "Chipotle’s total sales grew 9.6% in a year. At existing restaurants, customers placed more orders and spent a little more per order. Digital orders made up 38.8% of sales."
   },
   "DPZ": {
     "company": "Domino’s",
     "date": "2026-10-13",
     "period": "Q3 2026",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/10/13/dominos-dpz-q3-2026-earnings-call-transcript/",
-    "summary": "Domino’s brought in 3.4% more money than a year earlier. Sales at existing U.S. stores grew just 0.3%, while selling supplies to stores helped the whole company grow."
+    "summary": "Domino’s brought in 3.4% more money than a year earlier. The chain ended the quarter with 175 more stores than it had at the start, including 26 more in the U.S."
   },
   "SHAK": {
     "company": "Shake Shack",
     "date": "2026-11-05",
     "period": "Q3 2026",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/11/05/shake-shack-shak-q3-2026-earnings-call-transcript/",
-    "summary": "Shake Shack’s sales grew 15.2% in a year, mostly because it opened new restaurants. Sales at existing locations also grew, by 2.5%."
+    "summary": "Shake Shack’s total sales rose 15.2% in a year. It opened new locations. Sales at restaurants open long enough to compare grew 2.5%."
   },
   "PEP": {
     "company": "PepsiCo",
@@ -210,7 +210,7 @@ export const calls = {
     "date": "2026-10-22",
     "period": "Q2 2027",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/10/22/deckers-deck-q2-2027-earnings-call-transcript/",
-    "summary": "Sales at Deckers rose 3.5% from a year earlier, helped by HOKA and UGG. Selling more shoes at full price helped the company keep more money from each sale."
+    "summary": "Deckers brought in 3.5% more money than a year earlier. Sales of HOKA shoes grew 6.8%, while UGG sales grew 3.5%."
   },
   "F": {
     "company": "Ford",
@@ -224,7 +224,7 @@ export const calls = {
     "date": "2026-10-20",
     "period": "Q3 2026",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/gm-gm-q3-2026-earnings-call-transcript/",
-    "summary": "GM’s sales grew 2.9% in a year as demand for trucks and SUVs hit a record for this quarter. Spending less on repairs covered by warranties also helped profits."
+    "summary": "GM’s sales rose 2.9% in a year to $50 billion. Demand for its trucks and SUVs hit a record for the third quarter."
   },
   "RIVN": {
     "company": "Rivian",
@@ -273,7 +273,7 @@ export const calls = {
     "date": "2026-10-27",
     "period": "Q3 2026",
     "url": "https://www.fool.com/earnings/call-transcripts/2026/10/27/paypal-pypl-q3-2026-earnings-call-transcript/",
-    "summary": "PayPal’s sales grew 2% from a year earlier. Venmo and Braintree, a service that helps stores accept payments, both helped that growth."
+    "summary": "PayPal’s sales rose 2% from a year earlier. It reported that 6.7 million accounts used the Venmo debit card each month."
   },
   "INTC": {
     "company": "Intel",
