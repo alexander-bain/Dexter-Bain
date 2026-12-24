@@ -615,6 +615,7 @@ function decodeQuote(s,payload){
  pts.push([time,m.regularMarketPrice]);
  return {price:m.regularMarketPrice,time,prev:m.previousClose||m.chartPreviousClose,pts,events:r.events};
 }
+const DEFAULT_RANGE='1D';
 const ranges={'1D':['1d','1m'],'1W':['5d','15m'],'1M':['1mo','1h'],'3M':['3mo','1d'],'1Y':['1y','1d'],'5Y':['5y','1wk'],'All':['max','1mo']};
 function sourceUrl(s,range){
  if(!Object.hasOwn(CATALOG,s))throw Error();
@@ -642,8 +643,8 @@ const key='paperstock.ledger.v1',feedKey='paperstock.cache.v1';
 let storageOK=true;
 function read(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch{storageOK=false;return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{storageOK=false}}
-let state=read(key,initialState()),quotes=read(feedKey,{}),graphs={},page='home',detail='',range='1M',category='All',filter='',order=null,playing=null,toastTimer,showSearch='',chartState=null,loaded={},pending={},news={},lastAttempt={},priorPage='home',priorScroll=0;
-let pRange='All',saveFailed=false;
+let state=read(key,initialState()),quotes=read(feedKey,{}),graphs={},page='home',detail='',range=DEFAULT_RANGE,category='All',filter='',order=null,playing=null,toastTimer,showSearch='',chartState=null,loaded={},pending={},news={},lastAttempt={},priorPage='home',priorScroll=0;
+let pRange=DEFAULT_RANGE,saveFailed=false;
 const replay=()=>state.mode==='replay',account=()=>state[state.mode],ix=()=>replay()?state.ix:lastDay;
 const quote=s=>!replay()&&quotes[s]?.time>=closeAt(calendarDays[lastDay])?quotes[s]:{price:HISTORY.prices[s][ix()][1],time:closeAt(calendarDays[ix()]),prev:HISTORY.prices[s][ix()-1][1]};
 const price=s=>quote(s).price;
@@ -746,7 +747,7 @@ function line(coords){
  return d;
 }
 function spark(s){
- const pts=(replay()?null:graphs[s+'1D']?.pts)||historic(s,ix(),'1M').slice(-26);
+ const {pts}=chartData(s,DEFAULT_RANGE);
  return miniLine(pts,dayChange(s));
 }
 function miniLine(pts,change){
@@ -850,8 +851,9 @@ function render(){
 }
 function go(p,s){
  if(modal.open)modal.close();stop();
- if(p==='detail'){if(page!=='detail'){priorPage=page;priorScroll=window.scrollY}detail=s;range='1M';state.focus=s;persist()}
- else if(p!=='back'){category='All';filter='';range='1M'}
+ if(p==='detail'){if(page!=='detail'){priorPage=page;priorScroll=window.scrollY}detail=s;state.focus=s;persist()}
+ else if(p!=='back'){category='All';filter=''}
+ range=DEFAULT_RANGE;
  page=p==='back'?priorPage:p;
  render();window.scrollTo(0,p==='back'?priorScroll:0);refresh();
 }
@@ -959,13 +961,13 @@ function fundIcon(){
 }
 function fundPin(full=false){
  if(!account().watchFund)return '';
- const {value,holdings,history}=fundData(),{points,rate}=fundWindow(history,'All','return');
+ const {value,holdings,history}=fundData(),{points,rate}=fundWindow(history,DEFAULT_RANGE,'return');
  const name=escapeHTML(fundTitle());
  if(full&&filter.trim()&&!fundTitle().toLowerCase().includes(filter.trim().toLowerCase()))return '';
  const summary=state.hide?'••••':money(value/100);
  const change=state.hide||!points.length?'':signedRate(rate);
  return '<button class="item fundPin'+(full?' fullFund panel':'')+'" data-act="performance">'+fundIcon()+
-  '<span class="grow"><b class="truncate">'+name+'</b><small class="truncate">'+plural(holdings.length,'stock')+' · All time</small></span>'+
+  '<span class="grow"><b class="truncate">'+name+'</b><small class="truncate">'+plural(holdings.length,'stock')+' · '+DEFAULT_RANGE+'</small></span>'+
   (points.length>1&&!state.hide?miniLine(points,rate):'')+
   '<span class="right num"><b>'+summary+'</b><span class="pct '+color(rate)+'">'+change+'</span></span></button>';
 }
@@ -1151,7 +1153,7 @@ document.addEventListener('click',async e=>{
  const a=node.dataset.act,s=node.dataset.s;
  switch(a){
  case 'home':case 'explore':case 'watch':case 'history':case 'back':go(a);break;
- case 'detail':if(modal.open&&$('query')&&showSearch==='switch'){state.focus=s;persist();modal.close();range='1M';render();refresh()}else go('detail',s);break;
+ case 'detail':if(modal.open&&$('query')&&showSearch==='switch'){state.focus=s;persist();modal.close();range=DEFAULT_RANGE;render();refresh()}else go('detail',s);break;
  case 'category':category=s;document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('selected',b.dataset.s===s));$('stockgrid').innerHTML=gridContent(false);break;
  case 'search':case 'switch':case 'manage':searchDialog(a);break;
  case 'close':modal.close();break;
@@ -1161,7 +1163,7 @@ document.addEventListener('click',async e=>{
  case 'help':help();break;
  case 'settings':settings();break;
  case 'marketInfo':marketInfo();break;
- case 'performance':pRange='All';chartKind='return';performanceDialog();refresh();break;
+ case 'performance':pRange=DEFAULT_RANGE;chartKind='return';performanceDialog();refresh();break;
  case 'nameFund':fundNameForm();break;
  case 'cancelName':performanceDialog();break;
  case 'watchFund':
