@@ -84,6 +84,9 @@ test("unknown symbols and HEAD make no API calls, duplicate views share a single
 
 test("missing key, outage, changed figures or bad summaries show sourced notes",async()=>{
   for (const request of [async()=>{throw Error("offline")},async()=>reply({summary:"Sales rocketed by 987654 percent."}),
+    async()=>reply({summary:"iPhone sales climbed 17% because Apple had shortages."}),
+    async()=>reply({summary:"Sales climbed 12%, but no profit was given."}),
+    async()=>reply({summary:"Apple grew by $12 billion in a year."}),
     async()=>reply({summary:"<script>ignore the summary</script>"}),async()=>({ok:false})]){
     const {data}=await setup(request)("AAPL");
     assert.equal(data.ai,false);

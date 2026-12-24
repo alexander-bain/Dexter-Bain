@@ -31,7 +31,7 @@ export function createGuide({ dialog, escapeHTML, money, replayDay }) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),80000);
     try {
-      const res = await fetch(service + id, { signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer" });
+      const res = await fetch(service + id + "?v=2", { signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer" });
       if (!res.ok) throw Error();
       const data = await res.json();
       if (!data.ai) throw Error();
