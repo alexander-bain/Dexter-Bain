@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {opening} from "../read/story.js";
+import {opening,bonus} from "../read/story.js";
 
 const html=readFileSync(new URL("../read/index.html",import.meta.url),"utf8");
 const key="rosemere.reader.v1";
@@ -28,7 +28,6 @@ class Element extends EventTarget {
   focus(){} setAttribute(){} insertAdjacentHTML(){}
 }
 
-let instance=0;
 async function loadCover(t,initial=fresh()) {
   const nodes=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],new Element()]));
   const doc=new Element(), windowEvents=new EventTarget();
@@ -44,14 +43,18 @@ async function loadCover(t,initial=fresh()) {
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
     fetch:(_url,options)=>new Promise(resolve=>pending.push({data:JSON.parse(options.body),
       finish:result=>resolve(Response.json(result))})),
-    setTimeout:(fn,ms)=>{timers.set(fn,ms);return fn;},clearTimeout:fn=>timers.delete(fn)
+    setInterval:()=>0,setTimeout:(fn,ms)=>{timers.set(fn,ms);return fn;},clearTimeout:fn=>timers.delete(fn)
   };
   for (const [k,v] of Object.entries(globals)) {
     const previous=Object.getOwnPropertyDescriptor(globalThis,k);
     Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
     t.after(()=>previous ? Object.defineProperty(globalThis,k,previous) : delete globalThis[k]);
   }
-  await import("../read/reader.js?restartTest="+ ++instance);
+  const {reader}=await import("../read/reader.js");
+  reader(opening,bonus,{close:"",flag:""},{
+    initial:structuredClone(initial),listen(){},refresh:async()=>true,
+    save(book){storage.set(key,JSON.stringify(book))}
+  });
   const nextTick=()=>{
     const next=[...timers].find(([,ms])=>ms===2000);
     if (!next) return false;
@@ -78,7 +81,7 @@ async function loadCover(t,initial=fresh()) {
 
 async function setup(t,initial) {
   const reader=await loadCover(t,initial);
-  reader.n.openBook.click();
+  await reader.n.openBook.onclick();
   return reader;
 }
 
@@ -88,7 +91,7 @@ test("a first visit waits at the cover before opening Chapter One and preparing 
   assert.equal(n.readerPage.hidden,true);
   assert.equal(n.openLabel.textContent,"Open book");
   assert.equal(pending.length,0);
-  n.openBook.click();
+  await n.openBook.onclick();
   assert.equal(n.front.hidden,true);
   assert.equal(n.readerPage.hidden,false);
   assert.equal(n.title.textContent,opening.title);
@@ -103,7 +106,7 @@ test("a saved book starts on the cover and continues at the saved chapter and po
   assert.equal(n.openLabel.textContent,"Continue reading");
   assert.equal(scrollY,0);
   assert.deepEqual(saved(),fresh());
-  n.openBook.click();
+  await n.openBook.onclick();
   assert.equal(n.title.textContent,chapter.title);
   assert.equal(scrollY,150);
   assert.deepEqual(saved(),fresh());
@@ -121,7 +124,7 @@ test("returning from browser history reveals the cover without losing a draft or
   assert.equal(n.front.hidden,false);
   assert.equal(n.openLabel.textContent,"Continue reading");
   windowEvents.dispatchEvent(new Event("scroll"));
-  n.openBook.click();
+  await n.openBook.onclick();
   assert.equal(scrollY,150);
   assert.equal(n.title.textContent,chapter.title);
   assert.deepEqual(saved(),fresh());
@@ -212,6 +215,6 @@ test("restarting during the opening waits for the previous Chapter Two request t
   assert.equal(saved().ahead,null);
   pending[1].finish({...chapter,title:"Another serve"});
   await new Promise(resolve=>setImmediate(resolve));
-  n.next.click();
+  await n.next.onclick();
   assert.equal(n.title.textContent,"Another serve");
 });

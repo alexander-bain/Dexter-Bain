@@ -3,11 +3,39 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="../personal-access.js"></script>
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script type="module" src="./reader.js?v=12"></script>
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script type="module" src="./main.js?v=1"></script>
 </head><body>
   <noscript>Turn on JavaScript to open the reader.</noscript>
-  <section id="front" aria-label="Book cover">
+  <section id="account" aria-label="Reader account" hidden>
+    <div class="bookplate">
+      <div class="gilt" aria-hidden="true"><svg viewBox="0 0 56 38" aria-hidden="true"><path d="M9 27 3 9q16 20 25-5 9 25 25 5l-6 18M8 28q20-4 40 0m-39 4q19-4 38 0M12 36q16-3 32 0"/><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="2.25"/><circle cx="28" cy="3" r="2.5"/><circle cx="53" cy="8" r="2.25"/><path d="m28 13 3 5-3 4-3-4zM13 20l4 1-1 3-3-1zm30 0-4 1 1 3 3-1z"/></g></svg></div>
+      <h1>The Queen’s<br>Second Serve</h1>
+      <p class="account-intro" id="accountIntro">One story, wherever you read.</p>
+      <form id="accountForm" method="post">
+        <div class="account-tabs" role="group" aria-label="Reader account">
+          <button type="button" id="registerTab" aria-pressed="true">Create account</button>
+          <button type="button" id="loginTab" aria-pressed="false">Sign in</button>
+        </div>
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" autocorrect="off" required minlength="3" maxlength="32" placeholder="Choose a username">
+        <label for="password">Password</label>
+        <div class="pass-field"><input id="password" name="password" autocomplete="new-password" required minlength="10" maxlength="128" type="password" placeholder="At least 10 characters"><button type="button" id="seePass" aria-controls="password">Show</button></div>
+        <label id="bringLabel" hidden><input type="checkbox" id="bring" checked><span id="bringText"></span></label>
+        <button class="primary" id="accountSubmit" type="submit">Create account</button>
+        <p class="account-help" id="accountHelp">Already reading? Create your account on the device with your story first.</p>
+      </form>
+      <section id="importChoice" hidden>
+        <h2>Bring your book along?</h2>
+        <p id="importHint"></p>
+        <button class="primary" id="importBook">Use this device’s story</button>
+        <button class="link" id="keepCloud">Keep the account’s story</button>
+      </section>
+      <p role="status" id="accountNote" hidden></p>
+    </div>
+  </section>
+  <section id="front" aria-label="Book cover" hidden>
+  <div class="reader-id"><span id="signedIn"></span><button id="signOut" type="button">Sign out</button></div>
   <div class="cover-wrap">
   <div class="cover">
     <img alt="Nell looks across the grass tennis court at Rosemere Palace, framed by pink roses." src="./cover.jpg">
@@ -47,11 +75,13 @@
       <button id="next" class="primary"><svg aria-hidden="true" class="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4.5v15q6-1.5 10 1.5 4-3 10-1.5v-15Q16 3 12 6Zm0 0v15"/></svg> Next Chapter</button>
     </div></footer>
   </main>
+  <div id="syncWarning" role="status" hidden><span id="syncText"></span> <button id="syncRetry">Retry</button></div>
   <dialog id="library" aria-labelledby="chapters-title"><section class="panel">
     <h3 id="chapters-title">Chapters</h3>
-    <p id="storage" class="hint">Your place is saved in this browser.</p>
+    <p id="storage" class="hint">Syncing your book…</p>
     <div id="entries"></div>
     <button id="showCover" type="button" class="secondary"><svg aria-hidden="true" class="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4.5v15q6-1.5 10 1.5 4-3 10-1.5v-15Q16 3 12 6Zm0 0v15"/></svg> View book cover</button>
+    <button class="link" id="accountLogout" type="button">Sign out</button>
     <button id="restartBook" type="button" class="link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>Restart book</button>
   </section></dialog>
   <dialog id="restartDialog" aria-labelledby="restartTitle" aria-describedby="restartText">
@@ -79,7 +109,7 @@
         <p>When the tower comes down, every block may still be there. Yet try putting the spoon back where it was. Try remembering which sheep had the room with a view. That little world depended on dozens of decisions made in passing, some so small you hardly noticed making them.</p>
         <p>Last week I rebuilt it for her from a photograph. She examined my work, burst into tears and explained that I had put the honeymoon couple in separate rooms. A dreadful administrative error.</p>
         <p>Your book has decisions like that. A suggestion you typed in a hurry might have changed whom Nell trusted. A chapter you let unfold by itself might have given you a surprise you would never have thought to request. Even if you type the same suggestion again, the next chapter can turn out differently.</p>
-        <p>To make this perfectly clear, restarting clears the later chapters saved in this browser. It also clears your bookmarks, your reading position, any idea left in the writing box and the chapter being prepared behind the scenes. You will begin again at Chapter One. The palace keeps no spare copy of your particular adventure in the cookie tin.</p>
+        <p>To make this perfectly clear, restarting clears the later chapters on all your devices. It also clears your bookmarks, your reading position, any idea left in the writing box and the chapter being prepared behind the scenes. You will begin again at Chapter One. The palace keeps no spare copy of your particular adventure in the cookie tin.</p>
         <p>I have checked.</p>
         <p>Should you feel a little sad afterward, you will be in excellent company. Yesterday Beatrice waved goodbye to a bus for so long that we missed our own. She had never been on the departing bus. She simply liked the face of the driver and had imagined where they might go together.</p>
         <p>That is another curious thing about stories. You can miss what was going to happen. You might have pictured the last match, the final clue, even the dress you would wear to the garden party afterward. The invitation had yet to arrive, but you had already chosen shoes.</p>

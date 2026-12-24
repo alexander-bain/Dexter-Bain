@@ -1,5 +1,4 @@
-import {opening,bonus} from "./story.js?v=6";
-import {installRestart} from "./restart.js?v=2";
+import {installRestart} from "./restart.js?v=3";
 
 // Retire only this book’s old playback data. Reading progress and bookmarks stay in place.
 async function clearOldPlayback() {
@@ -16,62 +15,29 @@ async function clearOldPlayback() {
   } catch {}
 }
 
-function reader(opening, bonus, icons) {
+export function reader(opening, bonus, icons, cloud) {
   clearOldPlayback();
   const $ = id => document.getElementById(id);
-  const bookKey="rosemere.reader.v1";
   const words=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
   const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
   function label(n) {
     return "Chapter "+(words[n] || (n<100 ? tens[Math.floor(n/10)]+(n%10?"-"+words[n%10]:"") : n));
   }
   const newBook=()=>({chapters:[],active:0,position:0,marks:{},step:0,dark:false,draft:"",opened:false,ahead:null});
-  let book=newBook(), superseded=false;
-  let blocked=false, preparing=null, previousOpening=null, waiting=null, error="", toastTimer, progressTimer, restoring=false;
+  let book={...newBook(),...cloud.initial};
+  let preparing=null, previousOpening=null, waiting=null, error="", toastTimer, progressTimer, restoring=false;
   function message(text) {
     $("message").textContent=text;
     clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>$("message").textContent="",3600);
   }
-  function save() {
-    if (superseded) return;
-    try { localStorage.setItem(bookKey, JSON.stringify(book)); }
-    catch {
-      if(!blocked) message("Your browser can’t save this book. Keep this tab open.");
-      blocked=true;
-      $("storage").textContent="This browser can only keep chapters until you close this tab.";
-    }
+  function save(leaving=false) {
+    return cloud.save(book,leaving);
   }
-  try {
-    const s=JSON.parse(localStorage.getItem(bookKey));
-    if (s && Array.isArray(s.chapters) && s.chapters.every(c=>c && typeof c.body==="string" && typeof c.title==="string") &&
-        Number.isInteger(s.active) && s.active>=0 && s.active<=s.chapters.length) {
-      Object.assign(book,s);
-      book.marks ||= {};
-      // Only replace the short, bundled edition of The First Book.
-      const old=book.chapters[0];
-      if(old?.title===bonus.title && old.body.length===3178 && old.body.startsWith("I shut the book on Henry’s nose.")
-        && old.body.endsWith("how much of that photograph have you worked out?”")) book.chapters[0]=bonus;
-      if(book.ahead?.number!==book.chapters.length+2 || !valid(book.ahead?.chapter)) book.ahead=null;
-      let migrated=false;
-      for (const chapter of [...book.chapters,book.ahead?.chapter]) {
-        if (chapter && Object.hasOwn(chapter,"audioTicket")) {
-          delete chapter.audioTicket;
-          migrated=true;
-        }
-      }
-      if (migrated) save();
-      // Keep older chapters and their continuity notes in the same setting.
-      for(const saved of book.chapters){
-        for(const field of ["title","body","memory"]){
-          if(typeof saved[field]==="string") saved[field]=saved[field].replace(/\bAlderwick\b/g,"England");
-        }
-      }
-    }
-  } catch {}
   if("scrollRestoration" in history) history.scrollRestoration="manual";
   const chapter=i=>i===0?opening:book.chapters[i-1];
   const latest=()=>book.chapters.length;
+  let restoredY=null;
   function progress() {
     if(restoring || !book.opened) return;
     const max=document.documentElement.scrollHeight-innerHeight;
@@ -79,15 +45,38 @@ function reader(opening, bonus, icons) {
     const v=Math.min(100,Math.max(0,Math.round((scrollY-start)/Math.max(1,max-start)*100)));
     $("progress").value=v;
     $("percent").textContent=v+"% read";
+    if(restoredY!==null && Math.abs(scrollY-restoredY)<1)return;
+    restoredY=null;
     book.position=max>0?Math.max(0,Math.min(1,scrollY/max)):0;
+    delete book.anchor;
     clearTimeout(progressTimer);
-    progressTimer=setTimeout(save,220);
+    progressTimer=setTimeout(()=>{
+      // A paragraph survives reflow from a wide laptop to a narrow phone.
+      const top=document.querySelector("nav").offsetHeight||0;
+      delete book.anchor;
+      if(book.position>0 && book.position<1){
+        const paragraphs=$("story").children;
+        for(let i=0;i<paragraphs.length;i++){
+          const rect=paragraphs[i].getBoundingClientRect();
+          if(rect.bottom<=top)continue;
+          if(rect.top<=top+24)book.anchor={line:i,offset:Math.max(0,(top-rect.top)/Math.max(1,rect.height))};
+          break;
+        }
+      }
+      save();
+    },350);
   }
   function restore(position) {
     restoring=true;
     requestAnimationFrame(()=>{
-      scrollTo(0,position==="start" ? document.querySelector("main").offsetTop :
-        Math.round(position*Math.max(0,document.documentElement.scrollHeight-innerHeight)));
+      let y=position==="start"?0:position*Math.max(0,document.documentElement.scrollHeight-innerHeight);
+      const para=book.anchor && $("story").children[book.anchor.line];
+      if(para){
+        const rect=para.getBoundingClientRect();
+        y=scrollY+rect.top+rect.height*book.anchor.offset-document.querySelector("nav").offsetHeight;
+      }
+      scrollTo(0,Math.round(y));
+      restoredY=scrollY;
       restoring=false;
       progress();
     });
@@ -112,7 +101,9 @@ function reader(opening, bonus, icons) {
     book.opened=true;
     $("front").hidden=true;
     $("readerPage").hidden=false;
+    if(index!==book.active || position==="start" || position!==book.position)delete book.anchor;
     book.active=index;
+    book.position=position==="start"?0:position;
     const c=chapter(index);
     document.title=c.title+" · The Queen’s Second Serve";
     $("number").textContent=label(index+1);
@@ -155,7 +146,9 @@ function reader(opening, bonus, icons) {
     document.title="The Queen’s Second Serve";
     scrollTo(0,0);
   }
-  $("openBook").onclick=()=>{
+  $("openBook").onclick=async()=>{
+    $("openBook").disabled=true;
+    try{await cloud.refresh()}finally{$("openBook").disabled=false}
     render(book.active,book.position);
     $("title").focus({preventScroll:true});
     save();
@@ -193,7 +186,7 @@ function reader(opening, bonus, icons) {
       name.append(number,document.createTextNode(chapter(i).title));
       item.append(name);
       if(marked)item.insertAdjacentHTML("beforeend",icons.flag);
-      item.onclick=()=>{$("library").close();render(i,marked?book.marks[i]:"start");};
+      item.onclick=()=>{$("library").close();render(i,marked?book.marks[i]:"start");save();};
       entries.append(item);
     }
     $("library").showModal();
@@ -219,16 +212,6 @@ function reader(opening, bonus, icons) {
     book={...newBook(),step:book.step,dark:book.dark,opened:true,restartId:crypto.randomUUID()};
     save();
     render(0);
-  });
-  // An older tab must not restore the previous story on its next save or pagehide.
-  addEventListener("storage",event=>{
-    if (event.key!==bookKey || !event.newValue) return;
-    let id;
-    try { id=JSON.parse(event.newValue).restartId; } catch { return; }
-    if (id && id!==book.restartId) {
-      superseded=true;
-      location.reload();
-    }
   });
   $("theme").onclick=()=>{book.dark=!book.dark;appearance();save()};
   $("type").onclick=()=>$("settings").showModal();
@@ -328,8 +311,10 @@ function reader(opening, bonus, icons) {
     }
     if($("write").open)accept(result.chapter);
   }
-  function nextChapter(){
-    if(book.active<latest())return render(book.active+1);
+  async function nextChapter(){
+    if(book.active<latest()){render(book.active+1);save();return}
+    const index=latest();
+    if(!await cloud.refresh() || !book.opened || index!==latest() || book.active!==index)return;
     if(waiting)return showWriter();
     if(book.ahead)return accept(book.ahead.chapter);
     prepareAhead();
@@ -346,7 +331,7 @@ function reader(opening, bonus, icons) {
   $("idea").oninput=()=>{
     book.draft=$("idea").value;
     error="";
-    showWriter();save();
+    showWriter();clearTimeout(progressTimer);progressTimer=setTimeout(save,300);
   };
   $("form").onsubmit=async e=>{
     e.preventDefault();
@@ -355,31 +340,51 @@ function reader(opening, bonus, icons) {
     if(!idea)return nextChapter();
     return finish(requestChapter(idea),true);
   };
-  document.addEventListener?.("visibilitychange",prepareAhead);
+  function away(){
+    clearTimeout(progressTimer);
+    save(true);
+  }
+  function refresh(){
+    if(document.visibilityState!=="hidden")cloud.refresh().then(ok=>{if(ok)prepareAhead()});
+  }
+  document.addEventListener("visibilitychange",()=>document.visibilityState==="hidden"?away():refresh());
+  addEventListener("online",refresh);
+  addEventListener("focus",refresh);
+  setInterval(refresh,30000);
   addEventListener("scroll",progress,{passive:true});
-  addEventListener("resize",()=>{appearance();progress()});
-  addEventListener("pagehide",save);
+  addEventListener("resize",()=>{appearance();if(book.opened)restoredY=scrollY});
+  addEventListener("pagehide",away);
   // Back/forward navigation can restore a chapter without running startup again.
-  addEventListener("pageshow",event=>{if(event.persisted)showFront()});
+  addEventListener("pageshow",event=>{if(event.persisted){showFront();refresh()}});
   appearance();
   showFront();
+  cloud.listen(next=>{
+    const wasOpen=book.opened;
+    const reset=book.restartId!==next.restartId;
+    const changed=reset || latest()!==next.chapters.length;
+    const moved=changed || next.active!==book.active || next.position!==book.position || next.step!==book.step;
+    if(changed || next.ahead){
+      preparing=null;
+      if(changed || !waiting?.guided)waiting=null;
+    }
+    if(changed){
+      for(const id of ["write","library","settings","restartDialog"])if($(id).open)$(id).close();
+      error="";
+    }
+    clearTimeout(progressTimer);
+    book={...newBook(),...next,opened:wasOpen};
+    $("idea").value=book.draft;
+    appearance();
+    if(!wasOpen || reset)showFront();
+    else if(moved)render(book.active,book.position);
+    else mark();
+    if(wasOpen && changed)message("Your book was updated on another device.");
+    if(!changed && book.ahead && $("write").open && $("busy").hidden===false && !waiting){
+      $("write").close();
+      message("Your next chapter is ready.");
+    }
+  });
 }
 
 
 const endpoint = "https://dexter-bain.onrender.com/api/read";
-function startReader(){
-  reader(opening,bonus,{
-    flag:document.querySelector("#bookmark svg").outerHTML,
-    close:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>'
-  });
-}
-const root=document.documentElement;
-if(root.classList.contains("personal-access-locked")){
-  const waitForAccess=new MutationObserver(()=>{
-    if(!root.classList.contains("personal-access-locked")){
-      waitForAccess.disconnect();
-      startReader();
-    }
-  });
-  waitForAccess.observe(root,{attributeFilter:["class"]});
-}else startReader();

@@ -54,7 +54,7 @@ export function installRestart(onRestart) {
   $("restartBook").onclick=()=>{
     $("library").close();
     prompt("ask","Restart book","Are you sure?",
-      "Restarting clears later chapters, bookmarks, your saved place and draft ideas in this browser. Your text size and reading theme will stay the same.","Yes");
+      "Restarting clears later chapters, bookmarks, your saved place and draft ideas on every device signed in to this account. Your text size and reading theme will stay the same.","Yes");
   };
   advance.onclick=event=>{
     if (!dialog.open || event.detail>1) return;

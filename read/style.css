@@ -189,3 +189,48 @@ html:has(#restartDialog[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+
+/* The bookplate comes before the illustrated cover. */
+#account{
+  min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:clamp(1rem,4vh,3rem) 1rem;
+  background:radial-gradient(ellipse at 47% 25%,#396858,#153f34 64%,#092d25)
+}
+.bookplate{
+  width:min(100%,26.5rem);padding:2.1rem 2.65rem 2rem;position:relative;text-align:center;
+  background:#fffcf5;color:#174c3d;border-radius:.65rem;box-shadow:0 2px #d3bd95,0 25px 55px #051f18a1;
+  outline:1px solid #be9359;outline-offset:-.64rem
+}
+.gilt{display:flex;align-items:center;justify-content:center;gap:.78rem;color:#986832}
+.gilt:before,.gilt:after{content:"";height:1px;width:3.8rem;background:#c6a675}
+.gilt svg{width:2.15rem;height:1.55rem;stroke-width:2.4}
+.bookplate h1{font:normal clamp(2.45rem,9vw,3rem)/.98 var(--display);margin:.85rem 0;letter-spacing:-.035em}
+.bookplate h2{font:normal 1.65rem var(--display)}
+.account-intro,.account-help,#importHint{color:#59685e;font-size:.91rem;line-height:1.45;text-wrap:pretty}
+.account-tabs{display:flex;margin:1.45rem 0 1.2rem;border-bottom:1px solid #dbd4c4}
+.account-tabs button{flex:1;font-size:.94rem;font-weight:500;min-height:2.6rem;margin-bottom:-1px;color:#66695d;border-bottom:2px solid transparent}
+.account-tabs button[aria-pressed=true]{color:#174c3d;border-color:#174c3d;font-weight:650}
+#accountForm label{display:block;text-align:left;font-size:.88rem;font-weight:600;margin:.9rem 0 .32rem}
+#accountForm input:not([type=checkbox]){
+  display:block;width:100%;background:#fffefa;border:1px solid #cfc9b9;border-radius:.55rem;
+  min-height:2.9rem;padding:.65rem .82rem;color:#1c352b;font-size:1rem;line-height:1.5
+}
+#accountForm input::placeholder{color:#787971}
+.pass-field{position:relative}
+#accountForm .pass-field input:not([type=checkbox]){padding-right:4.5rem}
+#seePass{position:absolute;right:0;top:0;height:100%;padding:0 .9rem;font-size:.85rem;font-weight:600}
+#accountForm #bringLabel{display:flex;align-items:flex-start;gap:.58rem;font-weight:400}
+#bring{accent-color:#174c3d;width:1.12rem;height:1.12rem;flex-shrink:0;margin:.1rem 0}
+.bookplate .primary{width:100%;background:#174c3d;color:#fffaf0;margin-top:1.25rem}
+.account-help{margin-top:1rem;font-size:.84rem}
+#accountNote{margin-top:.9rem;color:#88401e;font-size:.9rem}
+.reader-id{display:flex;color:#fff6e2;align-items:center;gap:.8rem;font-size:.88rem;max-width:92vw;min-width:0}
+.reader-id span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader-id button,#syncRetry{text-decoration:underline;text-underline-offset:.2rem;white-space:nowrap;min-height:2.45rem}
+#front{gap:.6rem}
+.cover{width:min(max(10rem,calc((100dvh - 11rem)*2/3)),calc(100vw - 2rem))}
+#syncWarning{position:fixed;top:.65rem;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:.8rem;background:var(--paper);color:var(--pine);border:1px solid var(--rule);padding:.3rem 1rem;box-shadow:0 .4rem 1.4rem #091f1926;max-width:96vw;width:max-content;border-radius:.8rem;font-size:.9rem}
+@media(max-width:460px),(max-height:680px){
+  .bookplate{padding:1.55rem clamp(1.35rem,7vw,2.1rem)}
+  .account-tabs{margin:.8rem 0}
+  .bookplate h1{font-size:2.45rem}
+}
