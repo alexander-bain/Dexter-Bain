@@ -14,6 +14,7 @@ import { getDailyPlan, publicPlan } from "./math/curriculum.js";
 import { parseGeneratedSet, publicQuestion, scoreSubmission } from "./math/question-core.js";
 import { buildControlledQuestionSet } from "./math/question-bank.js";
 import { registerWordboardRoutes } from "./wordboard-api.js";
+import { registerStockRoutes } from "./stock-api.js";
 import { registerDrumRoutes } from "./drum-api.js";
 import { registerReadRoutes } from "./read-api.js";
 
@@ -146,6 +147,7 @@ const openai = new OpenAI({
 });
 registerWordboardRoutes(app, { openai });
 registerDrumRoutes(app, { openai });
+registerStockRoutes(app);
 registerReadRoutes(app);
 
 // Utility: clamp a number

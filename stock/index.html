@@ -416,6 +416,47 @@ dialog{padding:16px}
  .heroFoot .performance span{display:block}
  .heroArt{height:78%}
 }
+
+.callBrief p{line-height:1.55;margin-top:11px;max-width:67ch}
+.briefHeading,.briefFoot,.mixHeading{flex-wrap:wrap;gap:5px 14px}
+.briefHeading time{font-size:.86rem;font-weight:560;color:var(--muted)}
+.briefFoot{margin-top:14px;font-size:.88rem}
+.briefFoot a{font-weight:620}
+.mixLink{display:flex;width:100%;gap:14px;text-align:left;align-items:center;padding:17px 20px;transition:border-color .15s;background:linear-gradient(115deg,var(--tint),var(--panel))}
+.mixLink:hover{border-color:var(--green)}
+.mixLink b,.mixLink small{display:block}
+.mixLink b{font-size:1.05rem}
+.mixLink small{font-weight:450;margin-top:2px}
+.mixBadge,.mixDonut{display:grid;place-items:center;flex:none;border-radius:50%}
+.mixBadge{height:40px;width:40px;background:conic-gradient(#16ac80 0 49%,var(--panel) 49% 51%,#5c8ff0 51% 79%,var(--panel) 79% 81%,#ffb23f 81% 99%,var(--panel) 99%)}
+.mixBadge::after{content:"";background:var(--panel);width:20px;height:20px;border-radius:50%}
+.mixGo{font-size:1.35rem;color:var(--green)}
+.mixOptions{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0}
+.mixOptions .pill{height:auto;min-height:36px;padding:6px 11px;font-size:.83rem}
+.mixOptions [aria-pressed=true]{color:#fff;background:#007950;border-color:#007950}
+.mixHeading h3{margin:0;font-size:1.1rem}
+.mixRisk{font-size:.79rem;font-weight:600;background:var(--hover);padding:5px 10px;border-radius:9px}
+.mixWeights{display:flex;gap:clamp(16px,4vw,36px);align-items:center;margin:13px 0}
+.mixDonut{width:114px;height:114px}
+.mixDonut span{width:72%;height:72%;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-weight:680;font-size:1.1rem}
+.mixWeights ul{padding:0;margin:0;list-style:none;flex:1}
+.mixWeights li{display:flex;align-items:center;gap:8px;font-size:.9rem;line-height:1.32;padding:4px 0}
+.mixWeights i{display:block;width:10px;height:10px;flex:none;border-radius:50%}
+#mixWhy,#mixOutcome p{line-height:1.5}
+#mixOutcome{background:var(--hover);border-radius:15px;padding:14px 17px}
+#mixOutcome strong{display:block;font-size:1.45rem;letter-spacing:-.035em}
+#mixOutcome b{text-align:right}
+#mixOutcome p{font-size:.9rem;margin:4px 0}
+.mixNote{margin-top:13px}
+@media(max-width:510px){
+ .mixDonut{width:73px;height:73px}
+ .mixDonut span{font-size:.84rem}
+ .mixWeights{gap:12px}
+ .mixWeights li{font-size:.82rem}
+ .mixOptions .pill{padding:6px 10px;font-size:.8rem}
+ .briefHeading h2{font-size:1.1rem}
+}
+@media(max-width:365px){.mixDonut{display:none}}
 </style></head>
 <body><header><div class="wrap top"><button class="brand" data-act="home" aria-label="PaperStock home"><svg width="36" height="36" viewBox="0 0 40 40"><path d="M1 15 39 3 26 38 15.8 24 32.8 8.5 12.6 21.1Z" fill="#08ac74"/><path d="M1 15 39 3 12.6 21.1Z" fill="#15bd83"/><path d="m15.8 24-1.6 11 7.8-4Z" fill="#007e54"/></svg>PaperStock</button><nav id="nav"></nav><div class="tools"><button class="searchbtn" data-act="search" aria-label="Search stocks"></button><button class="ic themetoggle" data-act="theme" aria-label="Change theme"></button><button class="avatar" data-act="settings" aria-label="Settings" title="Settings">D</button></div></div></header>
 <main id="app" class="wrap"></main><dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="toast" role="status"></div>
@@ -434,8 +475,8 @@ dialog{padding:16px}
 <g fill="#ceffcc"><path d="m180 60 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM446 81l1 5 5 1-5 2-1 5-2-5-5-2 5-1ZM284 20l1 5 5 2-5 1-1 6-2-6-5-1 5-2Z"/><circle cx="221" cy="37" r="2"/><circle cx="320" cy="148" r="2"/><circle cx="455" cy="33" r="1.5"/><circle cx="132" cy="118" r="2"/><circle cx="395" cy="126" r="1.4"/></g>
 <path d="M-5 210C82 184 98 198 177 163C271 121 205 82 193 119C182 158 254 177 335 102" fill="none" stroke="#b3f7cb" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round"/>
 <g transform="translate(255 35) rotate(-6 80 50)"><path d="M2 43 161 1 57 66Z" fill="#f4fff4"/><path d="M57 66 161 1 68 104Z" fill="url(#fold)"/><path d="M68 104 78 74 102 85Z" fill="#6fd8ac"/><path d="M78 74 161 1 124 115Z" fill="url(#wing)"/></g></svg></template>
-<script>
-'use strict';
+<script type="module">
+import { createGuide } from "./guide.js";
 const HISTORY={"dates":["2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"],"prices":{"AAPL":[[331.7,336.64],[338.22,340.97],[344.67,341.27],[344.61,342.96],[346.95,342],[346.09,343.46],[340.78,342.94],[339.86,339.5],[339.36,343.99],[344.94,348.22],[349.12,347.73],[343.92,343.91],[343.17,347.1],[346.92,343.83],[348,348.91],[346.72,344.63],[342.67,338.32],[325.58,331.9],[341.57,349.51],[353.89,344.17],[338.73,342.37],[345,350.69],[351.35,348.51],[349.55,355.63],[357.81,354.88],[357.96,356.27],[357.13,352.78],[352.83,351.91],[351.94,352.45],[352.91,349.21],[352.87,342.56],[347.87,349.08],[348.06,354.07],[353.48,355.58],[358.21,358.54],[359.05,354],[350.99,351.19],[352.07,350.95],[349.49,346.85],[349.76,345.87],[348.84,349.46],[350.63,354.05],[353.56,352.27],[348.2,341.43],[341.42,338.65],[339.73,332.67],[332.21,327.68],[326.58,326.57],[326.05,328.73],[331.72,337.76]],
 "NVDA":[[233.84,229.28],[228.73,226.32],[224.34,228.52],[225.53,221.3],[215.3,217.23],[216.56,214.13],[218.1,217.09],[215.98,216.47],[220.96,221.97],[217.13,212.21],[210.99,210.96],[213.11,216],[218.31,217.94],[219.92,215.38],[214.36,213.66],[208.94,204.64],[207.53,202.06],[207.96,206.69],[203.5,200.13],[196.07,181.6],[191.1,186.64],[173.07,178.67],[173.97,168.89],[172.8,173.73],[151.01,166.19],[169.91,162.85],[159.02,156.14],[156.9,155.46],[159.19,150.96],[152.92,145.98],[143.52,125.53],[167.04,165.05],[159.1,155.38],[144.06,149.3],[151.9,150.49],[147.32,152.55],[157.04,156.67],[153.1,151.72],[146.17,150.57],[140.05,138.81],[129.68,130.87],[130.77,129.86],[129.96,132.82],[130.74,125.57],[125.35,127.53],[127.31,123.62],[123.14,119.22],[121.57,123.28],[130.41,137.77],[137.69,141.22]],
 "TSLA":[[382.38,382.7],[382.61,378.03],[372.33,375.23],[371.16,367.16],[360.57,362.44],[369.15,354.72],[357.5,368.06],[370.28,373.71],[381.43,386.47],[374.29,374.58],[373.2,372.22],[383.83,391.62],[397.76,407.46],[410.16,404.22],[405.63,403.3],[393.22,399.81],[404.66,403.82],[406.25,398.5],[379.8,385.19],[374.12,343.69],[348.92,358.22],[360.25,378.05],[370.85,379.78],[386.58,390.84],[386.36,397.45],[401.68,390.22],[387,379.74],[382.19,380.11],[385.24,383.72],[389.91,374.41],[370.43,345.82],[374.74,385.46],[383.77,384.68],[370.52,380.14],[391.34,400],[415.02,413.73],[417.75,424.46],[419.93,424.59],[420.07,424.76],[420.31,410.65],[370.81,368.12],[360.03,364.7],[359.58,349.02],[349.3,347.87],[345.82,349.17],[357.1,362.57],[375.69,366.18],[371.49,363.56],[373.05,376.03],[375.5,393.33]],
@@ -818,7 +859,7 @@ function gridContent(isWatch){
  return pin+(list.length?'<div class="stockgrid">'+list.map(s=>'<div class="tile panel"><button class="full" data-act="detail" data-s="'+s+'"><span class="identity flex">'+logo(s)+'<span class="grow"><b class="truncate">'+CATALOG[s][0]+'</b><small>'+s+'</small></span></span><span class="between bottom"><span><b>'+money(price(s))+'</b><span class="pct '+color(dayChange(s))+'" style="display:block">'+percent(dayChange(s))+'</span></span>'+spark(s)+'</span></button>'+bookmark(s)+'</div>').join('')+'</div>':pin?'':'<div class="panel empt" style="padding:38px"><div class="circle">'+ic('search',25)+'</div><h2>'+(isWatch&&!state.watch.length?'Your watchlist is empty':'No stocks found')+'</h2><p>'+(isWatch&&!state.watch.length?'Bookmark a stock to keep it here.':'Try another company name or ticker.')+'</p>'+btn('explore','Explore all stocks','btn')+'</div>');
 }
 function explore(isWatch){
- return '<div class="explorebar"><label class="field grow">'+ic('search')+'<input id="filter" placeholder="Search by company or ticker" type="search" aria-label="Filter stocks" value="'+escapeHTML(filter)+'"></label>'+(isWatch?btn('manage',ic('plus',17)+'Add','btn'):'')+'</div>'+(!isWatch?'<div class="filters">'+['All',...new Set(symbols.map(s=>CATALOG[s][1]))].map(c=>btn('category',c,'pill '+(category===c?'selected':''),c)).join('')+'</div>':'')+'<div id="stockgrid">'+gridContent(isWatch)+'</div><p class="mt center tiny muted">Individual stocks show the change from the previous close.</p>';
+ return '<div class="explorebar"><label class="field grow">'+ic('search')+'<input id="filter" placeholder="Search by company or ticker" type="search" aria-label="Filter stocks" value="'+escapeHTML(filter)+'"></label>'+(isWatch?btn('manage',ic('plus',17)+'Add','btn'):btn('mixes','Practice mixes','soft compact'))+'</div>'+(!isWatch?'<div class="filters">'+['All',...new Set(symbols.map(s=>CATALOG[s][1]))].map(c=>btn('category',c,'pill '+(category===c?'selected':''),c)).join('')+'</div>':'')+'<div id="stockgrid">'+gridContent(isWatch)+'</div><p class="mt center tiny muted">Individual stocks show the change from the previous close.</p>';
 }
 function historyPage(){
  let hist=account().history.slice().sort((a,b)=>b.t-a.t);
@@ -838,16 +879,19 @@ function position(s){
  let worth=cents(h.qty*price(s)),delta=worth-h.basis;
  return '<section class="panel"><h2 class="mb">Your position</h2><div class="pnl"><div><small>Value</small><b>'+money(worth/100)+'</b></div><div><small>Shares</small><b>'+units(h.qty)+'</b></div><div><small>Total return</small><b class="'+color(delta)+'">'+dollars(delta/100)+'</b></div></div><p class="muted sm mt">Average cost per share · '+money(h.basis/(100*h.qty))+'</p></section>'
 }
+const guide=createGuide({dialog,escapeHTML,money,replayDay:()=>replay()?calendarDays[ix()]:null});
 function render(){
  nav();const s=nowSymbol(),name={home:'My portfolio',watch:'Watchlist',explore:'Explore',history:'History'}[page];
  const top='<div class="pagehead">'+(page==='detail'?btn('back',ic('chevron-left',18)+'Back','muted sm'):'<h1>'+name+'</h1>')+marketBar()+'</div>'+replayBar();
  let body='';
  if(page==='home'||page==='detail'){
   const home=page==='home';
-  body='<div class="grid"><div class="column">'+(home?hero():'')+pricePanel(s)+(home?'':position(s)+about(s))+'</div><aside class="column">'+(home?watchPanel()+holdingsPanel():holdingsPanel()+watchPanel())+'</aside></div>';
+  body='<div class="grid"><div class="column">'+(home?hero():'')+pricePanel(s)+(home?'':position(s))+guide.callCard(s)+(home?'':about(s))+'</div><aside class="column">'+guide.shortcut()+(home?watchPanel()+holdingsPanel():holdingsPanel()+watchPanel())+'</aside></div>';
  }else body=page==='history'?historyPage():explore(page==='watch');
  app.innerHTML=top+(!storageOK?'<p class="warning">Saving is unavailable in this browser. Progress only lasts until you close the tab.</p>':'')+body+'<footer class="footer"><a href="/">DexterBain.com</a> · '+ic('wallet',16)+'Practice money only · '+btn('help','How it works')+' · '+btn('settings','Settings')+'</footer>';
- drawMain();if(page==='detail'&&!replay()&&!news[s])fetchNews(s);
+ drawMain();
+ if(page==='detail'||page==='home')guide.watch(s);
+ if(page==='detail'&&!replay()&&!news[s])fetchNews(s);
 }
 function go(p,s){
  if(modal.open)modal.close();stop();
@@ -1163,6 +1207,8 @@ document.addEventListener('click',async e=>{
  case 'help':help();break;
  case 'settings':settings();break;
  case 'marketInfo':marketInfo();break;
+ case 'mixes':guide.open();break;
+ case 'mixChoice':case 'mixScene':guide.select(a,s);break;
  case 'performance':pRange=DEFAULT_RANGE;chartKind='return';performanceDialog();refresh();break;
  case 'nameFund':fundNameForm();break;
  case 'cancelName':performanceDialog();break;
